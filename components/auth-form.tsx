@@ -16,6 +16,7 @@ import {
   Eye,
   EyeOff
 } from "lucide-react";
+import { importGuestCart, useCart } from "@/components/cart-store";
 
 type Props = {
   mode: "login" | "register";
@@ -38,16 +39,44 @@ export function AuthForm({
   const [visible, setVisible] =
     useState(false);
 
+  const [syncNeeded, setSyncNeeded] = useState(false);
+
   const [form, setForm] = useState({
     name: "",
     email: "",
     password: ""
   });
 
+  function destination() {
+    const path = params.get("next");
+    return path?.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\")
+      ? path
+      : "/account";
+  }
+
+  async function finishCartSync() {
+    const current = useCart.getState();
+    if (current.items.length) {
+      const ok = await importGuestCart();
+      if (!ok) return false;
+    } else {
+      await current.refreshAccount();
+      if (useCart.getState().error) return false;
+    }
+    router.push(destination());
+    router.refresh();
+    return true;
+  }
+
   async function submit(
     event: React.FormEvent
   ) {
     event.preventDefault();
+
+    if (!useCart.getState().ready) {
+      setError("Loading your saved cart. Please try again in a moment.");
+      return;
+    }
 
     setBusy(true);
     setError("");
@@ -75,21 +104,12 @@ export function AuthForm({
         );
       }
 
-      const path =
-        params.get("next");
-
-      const safePath =
-        path?.startsWith("/") &&
-        !path.startsWith("//") &&
-        !path.startsWith("/\\");
-
-      router.push(
-        safePath
-          ? path!
-          : "/account"
-      );
-
-      router.refresh();
+      setSyncNeeded(true);
+      if (!(await finishCartSync())) {
+        setError(useCart.getState().error || "Your cart could not be moved yet. Please retry.");
+        setBusy(false);
+        return;
+      }
 
     } catch (caught) {
       setError(
@@ -147,7 +167,7 @@ export function AuthForm({
         <p className="auth-sub">
           {mode === "login"
             ? "Pick up where you left off."
-            : "Create an account to track orders and event registrations. Shopping as a guest does not require an account."}
+            : "Create an account to save your cart, track orders, and manage event registrations. You can browse and build a cart as a guest."}
         </p>
 
         <form
@@ -289,6 +309,24 @@ export function AuthForm({
             </p>
           )}
 
+          {syncNeeded && error && (
+            <button
+              type="button"
+              className="btn outline"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError("");
+                if (!(await finishCartSync())) {
+                  setError(useCart.getState().error || "Your cart could not be moved yet. Please retry.");
+                  setBusy(false);
+                }
+              }}
+            >
+              RETRY CART TRANSFER
+            </button>
+          )}
+
           <button
             className="btn orange fill"
             disabled={busy}
@@ -320,9 +358,7 @@ export function AuthForm({
 
           <Link
             href={
-              mode === "login"
-                ? "/register"
-                : "/login"
+              `${mode === "login" ? "/register" : "/login"}${params.get("next") ? `?next=${encodeURIComponent(params.get("next")!)}` : ""}`
             }
           >
             {mode === "login"

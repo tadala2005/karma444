@@ -31,6 +31,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Group = {
+  lineId: string;
   kind: "PRODUCT" | "TICKET";
   id: string;
   quantity: number;
@@ -48,6 +49,7 @@ type OrderLine = {
   size?: string;
   color?: string;
   variantId?: string;
+  cartLineId: string;
 };
 
 function fail(
@@ -87,6 +89,9 @@ function validOrigin(req: Request): boolean {
 }
 
 export async function POST(req: Request) {
+  const user = await sessionUser();
+  if (!user) return fail("Sign in to continue to checkout.", 401);
+
   if (!paymentsEnabled()) {
     return fail(
       "Online payment is not available yet.",
@@ -116,15 +121,29 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { items, customer } =
+    const { customer } =
       checkoutSchema.parse(
         await req.json()
       );
 
+    const cart = await prisma.cart.findUnique({
+      where: { userId: user.id },
+      include: { items: true }
+    });
+    if (!cart?.items.length) return fail("Your saved cart is empty.", 400);
+
     const grouped =
       new Map<string, Group>();
 
-    for (const item of items) {
+    for (const line of cart.items) {
+      const item = {
+        lineId: line.id,
+        kind: line.kind,
+        id: line.catalogId,
+        quantity: line.quantity,
+        size: line.size ?? undefined,
+        color: line.color ?? undefined
+      };
       const key = [
         item.kind,
         item.id,
@@ -232,6 +251,7 @@ export async function POST(req: Request) {
 
           lineItems.push({
             kind: "PRODUCT",
+            cartLineId: item.lineId,
             catalogId: product.id,
             title: product.name,
             unitPrice: product.price,
@@ -279,6 +299,7 @@ export async function POST(req: Request) {
 
           lineItems.push({
             kind: "PRODUCT",
+            cartLineId: item.lineId,
             catalogId: product.id,
             title: product.name,
             unitPrice: product.price,
@@ -342,6 +363,7 @@ export async function POST(req: Request) {
 
         lineItems.push({
           kind: "TICKET",
+          cartLineId: item.lineId,
           catalogId: event.id,
           title: event.title,
           unitPrice: event.price,
@@ -439,18 +461,22 @@ export async function POST(req: Request) {
       line => line.kind === "PRODUCT"
     );
 
+    if (physical) {
+      if (customer.deliveryMethod === "NONE" || !customer.city || (!customer.address && customer.deliveryMethod !== "PICKUP") || (customer.deliveryMethod === "OTHER" && !customer.deliveryOther) || !customer.deliveryTermsAccepted) {
+        return fail("Complete the delivery details and accept the delivery terms.", 400);
+      }
+    } else if (customer.deliveryMethod !== "NONE") {
+      return fail("Tickets do not require delivery details.", 400);
+    }
+
     const reference =
       `KARMA-${randomUUID()}`;
 
-    const user = await sessionUser();
-
-    // Guest checkout:
-    // userId may legitimately be null.
     const order =
       await prisma.order.create({
         data: {
           reference,
-          userId: user?.id ?? null,
+          userId: user.id,
 
           name: customer.name,
           email: customer.email,

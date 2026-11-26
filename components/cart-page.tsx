@@ -37,6 +37,8 @@ export function CartPage({
     remove,
     quantity
   } = useCart();
+  const cartError = useCart(state => state.error);
+  const cartReady = useCart(state => state.ready);
 
   const [mounted, setMounted] =
     useState(false);
@@ -56,8 +58,9 @@ export function CartPage({
   const physical = items.some(
     item => item.kind === "PRODUCT"
   );
+  const hasUnavailableItems = items.some(item => item.unavailable);
 
-  if (!mounted) {
+  if (!mounted || !cartReady) {
     return (
       <main className="main-container page-pad">
         <h1 className="page-title">
@@ -70,6 +73,7 @@ export function CartPage({
   if (!items.length) {
     return (
       <main className="main-container empty-state">
+        {cartError && <p className="error-msg" role="status">{cartError}</p>}
         <p className="eyebrow">
           NOTHING IN HERE YET
         </p>
@@ -117,6 +121,7 @@ export function CartPage({
 
       <div className="cart-layout">
         <div className="cart-items">
+          {cartError && <p className="error-msg" role="status">{cartError}</p>}
           {items.map(item => (
             <div
               className="cart-item"
@@ -140,6 +145,12 @@ export function CartPage({
                 </span>
 
                 <h3>{item.title}</h3>
+
+                {item.unavailable && (
+                  <p className="error-msg" role="status">
+                    This item is no longer available. Remove it or update the selection before checkout.
+                  </p>
+                )}
 
                 {(item.size || item.color) && (
                   <small>
@@ -257,7 +268,11 @@ export function CartPage({
             <b>{money(total)}</b>
           </div>
 
-          {mode === "disabled" ? (
+          {hasUnavailableItems ? (
+            <div className="error-msg" role="status">
+              Update or remove unavailable items before checkout.
+            </div>
+          ) : mode === "disabled" ? (
             <div className="error-msg">
               Online checkout is not
               available yet. Your bag

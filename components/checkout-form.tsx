@@ -10,7 +10,7 @@ import {
   ShieldCheck
 } from "lucide-react";
 
-import { useCart } from "./cart-store";
+import { importGuestCart, useCart } from "./cart-store";
 import { money } from "@/lib/format";
 
 import {
@@ -51,6 +51,10 @@ export function CheckoutForm({
   mode: PaymentMode;
 }) {
   const items = useCart(state => state.items);
+  const cartReady = useCart(state => state.ready);
+  const cartSource = useCart(state => state.source);
+  const cartError = useCart(state => state.error);
+  const [movingCart, setMovingCart] = useState(false);
 
   const [mounted, setMounted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -150,7 +154,7 @@ function update<K extends keyof CheckoutDetails>(
         }));
 
       } catch {
-        // Guest checkout remains available.
+        // Account details are optional until checkout submission.
       }
     }
 
@@ -175,8 +179,18 @@ function update<K extends keyof CheckoutDetails>(
       return;
     }
 
+    if (cartSource !== "account") {
+      setError("Move your saved cart into your account before checkout.");
+      return;
+    }
+
     if (items.length === 0) {
       setError("Your bag is empty.");
+      return;
+    }
+
+    if (items.some(item => item.unavailable)) {
+      setError("Remove or update unavailable items before checkout.");
       return;
     }
 
@@ -227,17 +241,7 @@ function update<K extends keyof CheckoutDetails>(
             "Content-Type": "application/json"
           },
 
-          body: JSON.stringify({
-            customer,
-
-            items: items.map(item => ({
-              kind: item.kind,
-              id: item.id,
-              quantity: item.quantity,
-              size: item.size,
-              color: item.color
-            }))
-          })
+          body: JSON.stringify({ customer })
         }
       );
 
@@ -291,12 +295,29 @@ function update<K extends keyof CheckoutDetails>(
     }
   }
 
-  if (!mounted) {
+  if (!mounted || !cartReady) {
     return (
       <main className="main-container page-pad">
         <h1 className="page-title">
           CHECKOUT.
         </h1>
+      </main>
+    );
+  }
+
+  if (cartSource !== "account") {
+    return (
+      <main className="main-container page-pad">
+        <h1 className="page-title">MOVE YOUR CART.</h1>
+        <p>{cartError || "Your guest cart needs to be moved into your account before you can pay."}</p>
+        <button className="btn orange" type="button" disabled={movingCart} onClick={async () => {
+          setMovingCart(true);
+          await importGuestCart();
+          setMovingCart(false);
+        }}>
+          {movingCart ? "MOVING CART…" : "RETRY CART TRANSFER"}
+        </button>
+        <Link className="plain-back" href="/cart">RETURN TO YOUR CART</Link>
       </main>
     );
   }
@@ -357,7 +378,7 @@ function update<K extends keyof CheckoutDetails>(
           <p className="subtle">
             {loggedIn
               ? "Your account name and email are prefilled; you can edit them for this order."
-              : "No account required. Checkout as a guest."}
+              : "Sign in or create an account to place your order."}
           </p>
 
           <div className="form-grid">

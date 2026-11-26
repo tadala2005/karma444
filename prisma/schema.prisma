@@ -42,6 +42,8 @@ model User {
 
   orders Order[]
   rsvps  Rsvp[]
+  cart   Cart?
+  cartImports CartImport[]
 }
 
 model Artist {
@@ -169,9 +171,45 @@ model OrderItem {
   size      String?
   color     String?
   variantId String?
+  cartLineId String?
   unitPrice Int
   quantity  Int
   subtotal  Int
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String     @unique
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  lineKey   String
+  kind      ItemType
+  catalogId String
+  size      String?
+  color     String?
+  quantity  Int      @default(1)
+  updatedAt DateTime @updatedAt
+
+  @@unique([cartId, lineKey])
+  @@index([cartId, updatedAt])
+}
+
+model CartImport {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  migrationId String
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, migrationId])
 }
 
 model Rsvp {

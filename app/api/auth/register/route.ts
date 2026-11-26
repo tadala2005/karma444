@@ -13,7 +13,7 @@ export async function POST(req:Request) {
     await issueSession(user.id);
     return NextResponse.json({user:{id:user.id,name:user.name,email:user.email,role:user.role}},{status:201});
   }catch(e:any){
-    if(e?.code==='P2002') return NextResponse.json({error:'Email already registered'},{status:409});
+    if(e?.code==='P2002') return NextResponse.json({error:'Check your email or sign in.'},{status:409});
     if(e?.name==='ZodError') return NextResponse.json({error:errorMessage(e)},{status:400});
     console.error('registration error',e?.message);
     return NextResponse.json({error:'Registration unavailable'},{status:503});

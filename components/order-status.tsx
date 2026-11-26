@@ -75,8 +75,8 @@ export function OrderStatus({
 
   const firstCheck = useRef(false);
 
-  const clear =
-    useCart(state => state.clear);
+  const refreshAccount =
+    useCart(state => state.refreshAccount);
 
   async function load() {
     if (!reference) {
@@ -112,7 +112,7 @@ export function OrderStatus({
           "PAID_REVIEW"
         ].includes(data.order.status)
       ) {
-        clear();
+        await refreshAccount();
       }
 
     } catch (caught) {

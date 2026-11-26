@@ -4,6 +4,7 @@ import {
   isSuccessfulPayment,
   isFailedPayment
 } from "./paychangu-core";
+import type { Prisma } from "@prisma/client";
 
 import {
   prisma
@@ -18,6 +19,25 @@ const API = "https://api.paychangu.com";
 export class PaymentError extends Error {}
 
 class OutOfStock extends Error {}
+
+async function removePurchasedCartLines(
+  tx: Prisma.TransactionClient,
+  items: Array<{ cartLineId: string | null; quantity: number }>
+) {
+  for (const item of items) {
+    if (!item.cartLineId) continue;
+    const line = await tx.cartItem.findUnique({ where: { id: item.cartLineId } });
+    if (!line) continue;
+    if (line.quantity <= item.quantity) {
+      await tx.cartItem.delete({ where: { id: line.id } });
+    } else {
+      await tx.cartItem.update({
+        where: { id: line.id },
+        data: { quantity: { decrement: item.quantity } }
+      });
+    }
+  }
+}
 
 function secretKey(): string {
   const key =
@@ -357,22 +377,12 @@ export async function reconcileOrder(
     if (
       payment.amount > existing.total
     ) {
-      await prisma.order.updateMany({
-        where: {
-          reference,
-          status: {
-            in: [
-              "PENDING",
-              "FAILED"
-            ]
-          }
-        },
-
-        data: {
-          status: "PAID_REVIEW",
-          providerRef:
-            payment.reference || null
-        }
+      await prisma.$transaction(async tx => {
+        const changed = await tx.order.updateMany({
+          where: { reference, status: { in: ["PENDING", "FAILED"] } },
+          data: { status: "PAID_REVIEW", providerRef: payment.reference || null }
+        });
+        if (changed.count) await removePurchasedCartLines(tx, existing.items);
       });
 
       return prisma.order.findUniqueOrThrow({
@@ -525,6 +535,8 @@ export async function reconcileOrder(
               }
             }
 
+            await removePurchasedCartLines(tx, current.items);
+
             return tx.order.update({
               where: {
                 reference
@@ -554,22 +566,12 @@ export async function reconcileOrder(
           // committed when the transaction
           // throws. Preserve the paid
           // order for manual resolution.
-          await prisma.order.updateMany({
-            where: {
-              reference,
-              status: {
-                in: [
-                  "PENDING",
-                  "FAILED"
-                ]
-              }
-            },
-
-            data: {
-              status: "PAID_REVIEW",
-              providerRef:
-                payment.reference || null
-            }
+          await prisma.$transaction(async tx => {
+            const changed = await tx.order.updateMany({
+              where: { reference, status: { in: ["PENDING", "FAILED"] } },
+              data: { status: "PAID_REVIEW", providerRef: payment.reference || null }
+            });
+            if (changed.count) await removePurchasedCartLines(tx, existing.items);
           });
 
           return prisma.order.findUniqueOrThrow({

@@ -75,6 +75,8 @@ export function AddToCart({
   const [color, setColor] = useState("");
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState("");
 
   const add = useCart(state => state.add);
   const cartItems = useCart(state => state.items);
@@ -161,10 +163,12 @@ export function AddToCart({
     setAdded(false);
   }
 
-  function addItem(): boolean {
-    if (!canAdd) return false;
+  async function addItem(): Promise<boolean> {
+    if (!canAdd || adding) return false;
+    setAdding(true);
+    setError("");
 
-    add({
+    const ok = await add({
       id: item.id,
       kind,
       slug: item.slug,
@@ -185,13 +189,18 @@ export function AddToCart({
         : undefined
     });
 
+    setAdding(false);
+    if (!ok) {
+      setError(useCart.getState().error || "Could not add this item.");
+      return false;
+    }
     setAdded(true);
 
     return true;
   }
 
-  function fastCheckout() {
-    if (!addItem()) return;
+  async function fastCheckout() {
+    if (!(await addItem())) return;
 
     // Includes other existing bag items.
     // The entire bag is shown at checkout.
@@ -356,11 +365,11 @@ export function AddToCart({
 
         <button
           type="button"
-          disabled={!canAdd}
           className="btn dark grow"
-          onClick={addItem}
+          disabled={adding || !canAdd}
+          onClick={() => void addItem()}
         >
-          {added ? (
+            {adding ? "ADDING…" : added ? (
             <>
               <Check size={18} />
               ADDED TO BAG
@@ -384,11 +393,13 @@ export function AddToCart({
           width: "100%",
           marginTop: 12
         }}
-        onClick={fastCheckout}
+        onClick={() => void fastCheckout()}
       >
         FAST CHECKOUT
         <ArrowRight size={18} />
       </button>
+
+      {error && <p className="error-msg" role="status">{error}</p>}
 
       <p className="subtle">
         {variantsRequired
@@ -397,7 +408,7 @@ export function AddToCart({
         {" "}
         Fast checkout includes other items
         already in your bag.
-        No account is required.
+        Sign in or create an account to check out.
       </p>
     </div>
   );

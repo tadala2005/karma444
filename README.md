@@ -5,8 +5,8 @@
 ## What works
 
 - Editorial homepage and article detail pages, artist hub and individual profiles.
-- Merchandising catalogue, product detail pages, persistent shopping bag and checkout.
-- PayChangu **hosted Standard Checkout**: server creates session; guest redirects to hosted payment; webhook verifies signature; server fetches verified transaction before marking an order paid; amount, reference and currency are checked; inventory decrements transactionally.
+- Merchandising catalogue, product detail pages, guest shopping bag, account-saved carts and checkout.
+- PayChangu **hosted Standard Checkout**: signed-in shoppers check out through a hosted payment session; webhook verifies signature; server fetches verified transaction before marking an order paid; amount, reference and currency are checked; inventory decrements transactionally.
 - Paid event tickets and free-event RSVPs with constrained availability.
 - Registration and sign-in using hashed passwords, signed HttpOnly cookies, and USER/ARTIST/ADMIN roles. Admin routes use server-side role checks. (Artist self-publishing is deferred.)
 - User order status, user account history, event RSVP list.
@@ -93,7 +93,8 @@ Tests include webhook HMAC signature validation, mismatch cases, and payment ver
 | --- | --- |
 | `POST /api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Accounts |
 | `GET /api/auth/me`, `/api/account/orders` | Current user and owned orders/RSVPs |
-| `POST /api/checkout` | Server-validated total, create order and hosted payment |
+| `GET /api/cart`, `POST /api/cart/import`, `/api/cart/items` | Signed-in account cart and guest cart transfer |
+| `POST /api/checkout` | Signed-in account cart, server-validated total, order and hosted payment |
 | `GET /api/paychangu/callback`, `POST /api/paychangu/webhook` | Payment return and signed notifications |
 | `POST /api/payment/verify` | Server-side re-verification |
 | `GET /api/orders/:reference` | Limited public order-status lookup by opaque reference |

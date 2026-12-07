@@ -130,12 +130,15 @@ export function AddToCart({
       0
     );
 
-  const stock =
-    kind === "TICKET"
-      ? item.remaining ?? 0
-      : variantsRequired
-        ? selectedVariant?.stock ?? 0
-        : item.stock ?? 0;
+ const stock =
+  kind === "TICKET"
+    ? item.remaining ?? 0
+    : variantsRequired
+      ? Math.min(
+          item.stock ?? 0,
+          selectedVariant?.stock ?? 0
+        )
+      : item.stock ?? 0;
 
   const available = Math.max(
     0,
@@ -375,9 +378,18 @@ export function AddToCart({
           ) : (
             <>
               <ShoppingBag size={18} />
-              {stock > 0
-                ? "ADD TO BAG"
-                : "UNAVAILABLE"}
+              {variantsRequired &&
+  !variants.some(variant => variant.stock > 0)
+  ? "SOLD OUT"
+  : variantsRequired && !size
+    ? "SELECT SIZE"
+    : variantsRequired && !color
+      ? "SELECT COLOR"
+      : stock <= 0
+        ? "SOLD OUT"
+        : available <= 0
+          ? "STOCK LIMIT REACHED"
+          : "ADD TO BAG"}
             </>
           )}
         </button>

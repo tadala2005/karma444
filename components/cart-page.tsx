@@ -1,4 +1,6 @@
 "use client";
+import {KarmaImage} from "@/components/karma-image";
+
 
 import Link from "next/link";
 
@@ -35,7 +37,7 @@ export function CartPage({
   const {
     items,
     remove,
-    quantity
+    quantity, ready, busy, error, load
   } = useCart();
 
   const [mounted, setMounted] =
@@ -57,12 +59,13 @@ export function CartPage({
     item => item.kind === "PRODUCT"
   );
 
-  if (!mounted) {
+  if (!mounted || !ready) {
     return (
       <main className="main-container page-pad">
         <h1 className="page-title">
           YOUR BAG.
         </h1>
+        {error ? <p role="alert">{error} <button onClick={()=>void load()}>Retry</button></p> : <p>Loading your bag…</p>}
       </main>
     );
   }
@@ -115,6 +118,7 @@ export function CartPage({
         <span className="accent-dot">.</span>
       </h1>
 
+      {error && <p className="error-msg" role="alert">{error}</p>}
       <div className="cart-layout">
         <div className="cart-items">
           {items.map(item => (
@@ -127,7 +131,7 @@ export function CartPage({
                 item.color || ""
               ].join("-")}
             >
-              <img
+              <KarmaImage sizes="120px"
                 src={item.image}
                 alt={item.title}
               />
@@ -163,7 +167,7 @@ export function CartPage({
                     type="button"
                     aria-label="Decrease quantity"
                     disabled={
-                      item.quantity <= 1
+                      busy || item.quantity <= 1
                     }
                     onClick={() =>
                       quantity(
@@ -184,7 +188,7 @@ export function CartPage({
                     type="button"
                     aria-label="Increase quantity"
                     disabled={
-                      item.quantity >= 10
+                      busy || item.quantity >= 10
                     }
                     onClick={() =>
                       quantity(
@@ -204,7 +208,7 @@ export function CartPage({
               <button
                 type="button"
                 className="remove-item"
-                aria-label="Remove item"
+                aria-label="Remove item" disabled={busy}
                 onClick={() =>
                   remove(
                     item.id,

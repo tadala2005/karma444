@@ -1,13 +1,15 @@
 "use client";
+import { Turnstile } from "./turnstile";
+
 
 import {
   useState
 } from "react";
 
 import Link from "next/link";
+import { safeNext } from "@/lib/safe-next";
 
 import {
-  useRouter,
   useSearchParams
 } from "next/navigation";
 
@@ -26,9 +28,13 @@ export function AuthForm({
   mode,
   cover
 }: Props) {
-  const router = useRouter();
   const params = useSearchParams();
 
+  const googleError=params.get("google");
+  const googleLink="/api/auth/google?next="+encodeURIComponent(params.get("next")||"/account");
+  const [turnstileToken,setTurnstileToken]=useState("");
+  const [challengeReset,setChallengeReset]=useState(0);
+  const [totp,setTotp]=useState("");
   const [busy, setBusy] =
     useState(false);
 
@@ -62,7 +68,7 @@ export function AuthForm({
             "Content-Type": "application/json"
           },
 
-          body: JSON.stringify(form)
+          body: JSON.stringify({...form,turnstileToken,totp})
         }
       );
 
@@ -75,21 +81,7 @@ export function AuthForm({
         );
       }
 
-      const path =
-        params.get("next");
-
-      const safePath =
-        path?.startsWith("/") &&
-        !path.startsWith("//") &&
-        !path.startsWith("/\\");
-
-      router.push(
-        safePath
-          ? path!
-          : "/account"
-      );
-
-      router.refresh();
+      window.location.assign(safeNext(params.get("next")));
 
     } catch (caught) {
       setError(
@@ -98,7 +90,7 @@ export function AuthForm({
           : "Authentication failed."
       );
 
-      setBusy(false);
+      setBusy(false);setTurnstileToken("");setChallengeReset(x=>x+1);
     }
   }
 
@@ -147,32 +139,18 @@ export function AuthForm({
         <p className="auth-sub">
           {mode === "login"
             ? "Pick up where you left off."
-            : "Create an account to track orders and event registrations. Shopping as a guest does not require an account."}
+            : "Create an account with Google to track orders and event registrations. Shopping as a guest does not require an account."}
         </p>
 
+        {googleError && <p className="error-msg" role="alert">Google sign-in could not be completed. Try again, or use your existing sign-in method.</p>}
+        <a className="btn orange fill" href={googleLink} style={{width:"100%",justifyContent:"center",marginBottom:18}}>CONTINUE WITH GOOGLE <ArrowRight size={18}/></a>
+        {mode === "login" && <>
+        <p className="auth-sub">Existing password account? Sign in below.</p>
         <form
           onSubmit={submit}
           className="auth-fields"
         >
-          {mode === "register" && (
-            <label>
-              FULL NAME
 
-              <input
-                required
-                minLength={2}
-                maxLength={100}
-                autoComplete="name"
-                value={form.name}
-                onChange={event =>
-                  setForm(previous => ({
-                    ...previous,
-                    name: event.target.value
-                  }))
-                }
-              />
-            </label>
-          )}
 
           <label>
             EMAIL ADDRESS
@@ -208,21 +186,9 @@ export function AuthForm({
                     : "password"
                 }
                 required
-                minLength={
-                  mode === "register"
-                    ? 10
-                    : 1
-                }
-                maxLength={
-                  mode === "register"
-                    ? 128
-                    : undefined
-                }
-                autoComplete={
-                  mode === "login"
-                    ? "current-password"
-                    : "new-password"
-                }
+                minLength={1}
+                maxLength={128}
+                autoComplete="current-password"
                 value={form.password}
                 onChange={event =>
                   setForm(previous => ({
@@ -263,23 +229,11 @@ export function AuthForm({
               </button>
             </div>
 
-            {mode === "register" && (
-              <small
-                style={{
-                  fontSize: 11,
-                  color: "#777",
-                  letterSpacing: 0,
-                  lineHeight: 1.6
-                }}
-              >
-                Minimum 10 characters.
-                A longer, unique passphrase
-                is recommended. Symbols are
-                optional.
-              </small>
-            )}
+
           </label>
 
+          <label>ADMIN VERIFICATION CODE (ADMIN ONLY)<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={totp} onChange={e=>setTotp(e.target.value)}/></label>
+          <Turnstile action="login" onToken={setTurnstileToken} reset={challengeReset}/>
           {error && (
             <p
               className="error-msg"
@@ -291,17 +245,16 @@ export function AuthForm({
 
           <button
             className="btn orange fill"
-            disabled={busy}
+            disabled={busy || Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken)}
           >
             {busy
               ? "PLEASE WAIT..."
-              : mode === "login"
-                ? "SIGN IN"
-                : "CREATE ACCOUNT"}
+              : "SIGN IN"}
 
             <ArrowRight size={18} />
           </button>
         </form>
+        </>}
 
         {mode === "register" && (
           <Link

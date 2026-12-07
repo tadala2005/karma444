@@ -647,3 +647,86 @@
     gap: 12px;
   }
 }
+
+/* Accessible interaction defaults */
+:focus-visible{outline:3px solid #ec6b29;outline-offset:3px;}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important;scroll-behavior:auto!important;}}
+
+
+/* Mobile app navigation: persistent tabs, with room for system gesture insets. */
+.bottom-nav { display: none; }
+.discover-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.discover-link { display: flex; flex-direction: column; gap: 14px; min-height: 190px; padding: 25px; border: 1px solid var(--border); background: var(--white); }
+.discover-link h2 { font-family: var(--display); font-size: 32px; margin: 0; line-height: 1.1; }
+.discover-link p { margin: 0; line-height: 1.5; color: #5c5852; font-size: 14px; }
+.discover-link .discover-arrow { margin-top: auto; color: var(--ink); }
+.discover-link:hover { border-color: var(--ink); }
+@media (max-width: 800px) {
+  :root { --bottom-nav-height: 66px; --bottom-nav-space: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px)); }
+  html { scroll-padding-bottom: calc(var(--bottom-nav-space) + 12px); }
+  body { padding-bottom: var(--bottom-nav-space); }
+  .header-actions .desktop-account-link { display: none; }
+  .header-actions .bag-link { min-width: 44px; min-height: 44px; justify-content: center; }
+  .header-actions .bag-count { top: 1px; right: 0; }
+  .bottom-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    min-height: var(--bottom-nav-space);
+    padding: 0 max(4px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px));
+    background: #101010;
+    color: #e8e5df;
+    border-top: 1px solid #383838;
+  }
+  .bottom-nav-link {
+    display: flex;
+    position: relative;
+    min-width: 0;
+    min-height: var(--bottom-nav-height);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: 500;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bottom-nav-link.active { color: #f36a2a; font-weight: 700; }
+  .bottom-nav-link.active::before { content: ''; position: absolute; top: 0; width: 24px; height: 3px; border-radius: 0 0 3px 3px; background: currentColor; }
+  .bottom-nav-link:focus-visible { outline-offset: -4px; }
+  .discover-links { grid-template-columns: 1fr; }
+  .discover-link { min-height: 150px; }
+}
+@media (max-width: 360px) {
+  .bottom-nav-link { font-size: 10px; }
+}
+
+/* Creator commerce and fulfilment */
+.creator-link {display:inline-block;font-weight:700;text-decoration:underline;text-underline-offset:4px;margin:8px 0;}
+.creator-admin-grid,.creator-summary {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+.creator-summary {grid-template-columns:repeat(3,minmax(0,1fr));margin:20px 0;}
+.creator-summary > div {border:1px solid #a7a7a7;padding:12px;min-width:0;overflow-wrap:anywhere;}
+.market-form {display:grid;gap:10px;min-width:0;}
+.market-form label {display:grid;gap:6px;font-size:13px;}
+.market-form input,.market-form select,.market-form textarea {width:100%;min-width:0;padding:10px;border:1px solid #999;background:var(--paper,#fff);color:#151515;font:inherit;}
+.market-form textarea {min-height:80px;resize:vertical;}
+.fulfilment-status {border-top:1px solid #aaa;padding-top:16px;margin-top:16px;overflow-wrap:anywhere;}
+.fulfilment-status p {margin:8px 0;}
+@media(max-width:700px){.creator-admin-grid,.creator-summary {grid-template-columns:1fr;}.market-form input,.market-form select,.market-form textarea {font-size:16px;}}
+
+/* Official Karma artwork. Preserve the existing mobile tabs and page palette. */
+.site-header { background: #101010; color: #fefefd; border-bottom-color: #383838; }
+.site-header .wordmark { align-items: center; flex-shrink: 0; min-height: 44px; }
+.site-header .wordmark:focus-visible, .site-header .header-actions a:focus-visible,
+.site-header .desktop-nav a:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+.header-brand-image { width: 94px; height: auto; object-fit: contain; }
+.footer-logo { display: inline-flex; align-items: center; }
+.footer-brand-image { width: 156px; height: auto; object-fit: contain; }
+@media (max-width: 800px) {
+  .header-brand-image { width: 80px; }
+  .footer-brand-image { width: 132px; }
+}

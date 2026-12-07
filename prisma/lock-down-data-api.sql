@@ -1,0 +1,36 @@
+-- Run in Supabase SQL editor AFTER applying the Prisma schema.
+-- Only for Karma's server-only Prisma tables; confirm no direct PostgREST clients depend on them.
+BEGIN;
+ALTER TABLE public."User" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."User" FROM anon, authenticated;
+ALTER TABLE public."Cart" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."Cart" FROM anon, authenticated;
+ALTER TABLE public."Order" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."Order" FROM anon, authenticated;
+ALTER TABLE public."OrderItem" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."OrderItem" FROM anon, authenticated;
+ALTER TABLE public."Rsvp" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."Rsvp" FROM anon, authenticated;
+ALTER TABLE public."Booking" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."Booking" FROM anon, authenticated;
+ALTER TABLE public."Product" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."Product" FROM anon, authenticated;
+ALTER TABLE public."ProductVariant" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."ProductVariant" FROM anon, authenticated;
+ALTER TABLE public."Event" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."Event" FROM anon, authenticated;
+ALTER TABLE public."Artist" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."Artist" FROM anon, authenticated;
+ALTER TABLE public."Article" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."Article" FROM anon, authenticated;
+ALTER TABLE public."SiteAsset" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."SiteAsset" FROM anon, authenticated;
+ALTER TABLE public."AdminAudit" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."AdminAudit" FROM anon, authenticated;
+ALTER TABLE public."Ticket" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."Ticket" FROM anon, authenticated;
+ALTER TABLE public."EmailJob" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."EmailJob" FROM anon, authenticated;
+ALTER TABLE public."RsvpRequest" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public."RsvpRequest" FROM anon, authenticated;
+COMMIT;

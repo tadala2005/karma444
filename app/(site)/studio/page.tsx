@@ -1,4 +1,5 @@
 
+import Link from "next/link";
 import { getAppearance } from "@/lib/appearance";
 
 import {
@@ -16,7 +17,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Karma Curated Studio"
+  title: "Studio"
 };
 
 const services = [
@@ -77,6 +78,7 @@ export default async function Page() {
             For artists, brands and people
             with something to say.
           </p>
+          <div className="inline-links"><Link href="/account/creator" className="btn orange">CREATOR STUDIO</Link></div>
         </div>
       </section>
 

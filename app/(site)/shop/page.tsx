@@ -1,4 +1,6 @@
 
+import {KarmaImage} from "@/components/karma-image";
+
 import { products } from "@/lib/catalog";
 import { getAppearance } from "@/lib/appearance";
 import { ShopGrid } from "@/components/shop-grid";
@@ -6,7 +8,7 @@ import { ShopGrid } from "@/components/shop-grid";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "The Drop — Karma Curated"
+  title: "The Drop"
 };
 
 export default async function Page() {
@@ -39,7 +41,7 @@ export default async function Page() {
           </div>
 
           <div className="shop-banner-art">
-            <img
+            <KarmaImage
               src={visuals.shopHero}
               alt="Karma Curated merchandise campaign"
             />

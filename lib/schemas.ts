@@ -15,7 +15,7 @@ export const registerSchema = z.object({
 
 export const loginSchema = z.object({
   email,
-  password: z.string().min(1)
+  password: z.string().min(1).max(128)
 });
 
 export const deliveryMethodSchema = z.enum([
@@ -53,12 +53,13 @@ export const customerSchema = z.object({
 });
 
 export const checkoutSchema = z.object({
+  attemptId: z.string().uuid(),
   customer: customerSchema,
 
   items: z.array(
     z.object({
       kind: z.enum(["PRODUCT", "TICKET"]),
-      id: z.string().min(1),
+      id: z.string().min(1).max(128),
       quantity: z.number().int().min(1).max(10),
 
       size: z.string()
@@ -166,9 +167,9 @@ export const artistSchema = z.object({
   genre: z.string().max(100),
   city: z.string().max(100),
   image: imageUrl,
-  instagram: z.string().url().optional()
+  instagram: z.string().url().refine(v=>v.startsWith("https://")).optional()
     .or(z.literal("")),
-  spotify: z.string().url().optional()
+  spotify: z.string().url().refine(v=>v.startsWith("https://")).optional()
     .or(z.literal("")),
   featured: z.boolean().default(false)
 });

@@ -24,9 +24,7 @@ import {
   deliveryLabel
 } from "@/lib/delivery";
 
-import {
-  useCart
-} from "./cart-store";
+import { useCart } from "./cart-store";
 
 type Order = {
   reference: string;
@@ -38,12 +36,14 @@ type Order = {
   deliveryMethod: string;
   deliveryOther?: string | null;
   deliveryQuotedSeparately: boolean;
+  fulfilment?: {courier:string|null;trackingReference:string|null;deliveryQuote:number|null;note:string|null;updatedAt:string|null}|null;
 
   items: {
     id: string;
     title: string;
     quantity: number;
     subtotal: number;
+    kind?: "PRODUCT" | "TICKET";
     size?: string | null;
     color?: string | null;
   }[];
@@ -75,8 +75,6 @@ export function OrderStatus({
 
   const firstCheck = useRef(false);
 
-  const clear =
-    useCart(state => state.clear);
 
   async function load() {
     if (!reference) {
@@ -106,14 +104,7 @@ export function OrderStatus({
       setOrder(data.order);
       setError("");
 
-      if (
-        [
-          ...paidStatuses,
-          "PAID_REVIEW"
-        ].includes(data.order.status)
-      ) {
-        clear();
-      }
+      if (paidStatuses.includes(data.order.status)) void useCart.getState().load();
 
     } catch (caught) {
       setError(
@@ -222,6 +213,7 @@ export function OrderStatus({
         YOUR ORDER / {reference}
       </p>
 
+      {!order&&<Link href="/order/lookup" className="btn outline">FIND GUEST ORDER</Link>}
       {order ? (
         <>
           <div className="order-hero">
@@ -332,6 +324,14 @@ export function OrderStatus({
               </>
             )}
 
+            {order.physical && order.fulfilment && <section className="fulfilment-status" aria-label="Delivery tracking">
+              <h3>DELIVERY & COLLECTION</h3>
+              {order.fulfilment.courier && <p>Assigned courier: <strong>{order.fulfilment.courier}</strong></p>}
+              {order.fulfilment.trackingReference && <p>Tracking reference: <strong>{order.fulfilment.trackingReference}</strong></p>}
+              {order.fulfilment.deliveryQuote !== null && <p>Separate delivery quote: <strong>{money(order.fulfilment.deliveryQuote)}</strong>. Not included in the online payment.</p>}
+              {order.fulfilment.note && <p>{order.fulfilment.note}</p>}
+              {order.fulfilment.updatedAt ? <small>Updated {new Date(order.fulfilment.updatedAt).toLocaleDateString("en-GB",{timeZone:"Africa/Blantyre"})}</small> : <p>Awaiting fulfilment details from Karma.</p>}
+            </section>}
             <div className="summary-row">
               <span>ORDER STATUS</span>
 
@@ -344,6 +344,7 @@ export function OrderStatus({
             </div>
           </div>
 
+          {paidStatuses.includes(order.status) && order.items.some(item=>item.kind==="TICKET") && <Link className="btn dark" href={`/order/tickets?ref=${encodeURIComponent(order.reference)}`}>VIEW DIGITAL TICKETS</Link>}
           {[
             "PENDING",
             "FAILED"

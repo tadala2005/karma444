@@ -1,3 +1,4 @@
+import { guardAdminMutation, auditSuccess } from "@/lib/admin-guard";
 
 import { NextResponse } from "next/server";
 
@@ -22,6 +23,9 @@ function errorResponse(
 }
 
 export async function PATCH(request: Request) {
+  const denied = await guardAdminMutation(request);
+  if (denied) return denied;
+
   const admin = await requireAdmin();
 
   if (!admin) {
@@ -31,22 +35,7 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const requestOrigin =
-    new URL(request.url).origin;
 
-  const origin =
-    request.headers.get("origin");
-
-  if (
-    (origin && origin !== requestOrigin) ||
-    request.headers.get("sec-fetch-site") ===
-      "cross-site"
-  ) {
-    return errorResponse(
-      "Invalid request origin.",
-      403
-    );
-  }
 
   try {
     const body: unknown =
@@ -146,6 +135,7 @@ export async function PATCH(request: Request) {
         }
       });
 
+    await auditSuccess(request,`APPEARANCE:${key}`);
     return NextResponse.json({
       success: true,
       item

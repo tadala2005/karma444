@@ -16,6 +16,8 @@ export default async function Page() {
       getAppearance()
     ]);
 
+  const upcoming=eventData.filter(e=>new Date(e.date)>new Date());
+  const past=eventData.filter(e=>new Date(e.date)<=new Date()).reverse();
   return (
     <main>
       <section
@@ -50,7 +52,7 @@ export default async function Page() {
         </div>
 
         <div className="event-grid">
-          {eventData.map(event => (
+          {upcoming.map(event => (
             <EventCard
               event={event}
               key={event.slug}
@@ -58,13 +60,14 @@ export default async function Page() {
           ))}
         </div>
 
-        {!eventData.length && (
+        {!upcoming.length && (
           <p>
             Nothing scheduled yet.
             Check back for upcoming events.
           </p>
         )}
       </section>
+      {past.length>0&&<section className="main-container section-block"><h2>PAST EVENTS.</h2><div className="event-grid">{past.map(event=><EventCard key={event.slug} event={event}/>)}</div></section>}
     </main>
   );
 }

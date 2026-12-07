@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 
 import {
   usePathname
@@ -9,9 +10,10 @@ import {
 
 import {
   ShoppingBag,
-  Menu,
-  X,
-  ArrowUpRight,
+  House,
+  Compass,
+  Ticket,
+  UserRound,
   UserCircle2
 } from "lucide-react";
 
@@ -30,10 +32,21 @@ const links = [
   ["/studio", "STUDIO"]
 ];
 
+const mobileLinks = [
+  { href: "/", label: "Home", icon: House, sections: ["/"] },
+  { href: "/discover", label: "Discover", icon: Compass, sections: ["/discover", "/artists", "/culture", "/studio"] },
+  { href: "/events", label: "Events", icon: Ticket, sections: ["/events", "/rsvp"] },
+  { href: "/shop", label: "Shop", icon: ShoppingBag, sections: ["/shop", "/cart", "/checkout", "/order"] },
+  { href: "/account", label: "Account", icon: UserRound, sections: ["/account", "/login", "/register", "/admin"] }
+];
+
+function matchesSection(path: string, section: string) {
+  return path === section || (section !== "/" && path.startsWith(section + "/"));
+}
+
 export function Header() {
   const pathname = usePathname();
 
-  const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   const items = useCart(
@@ -45,8 +58,16 @@ export function Header() {
   }, []);
 
   useEffect(() => {
-    setOpen(false);
+    // The bag is already updated by mutations. Refresh on entry to commerce
+    // routes or after a full reload, not on every editorial navigation.
+    if(!useCart.getState().ready || pathname==="/cart" || pathname==="/checkout" || pathname==="/order") void useCart.getState().load();
   }, [pathname]);
+
+  useEffect(() => {
+    const refresh=()=>{void useCart.getState().load();};
+    window.addEventListener("focus",refresh);
+    return ()=>window.removeEventListener("focus",refresh);
+  }, []);
 
   const count = mounted
     ? items.reduce(
@@ -79,13 +100,15 @@ export function Header() {
             href="/"
             aria-label="Karma Curated homepage"
           >
-            KARMA
-            <span className="wordmark-curated">
-              CURATED
-            </span>
-            <span className="brand-dot">
-              .
-            </span>
+            <Image
+              src="/brand/karma-logo.webp"
+              alt=""
+              width={480}
+              height={296}
+              className="header-brand-image"
+              unoptimized
+              priority
+            />
           </Link>
 
           <nav
@@ -111,7 +134,7 @@ export function Header() {
             <Link
               href="/account"
               aria-label="Account"
-              className="icon-link"
+              className="icon-link desktop-account-link"
             >
               <UserCircle2 size={20} />
             </Link>
@@ -128,46 +151,27 @@ export function Header() {
               </span>
             </Link>
 
-            <button
-              type="button"
-              className="menu-btn"
-              aria-label="Toggle navigation"
-              aria-expanded={open}
-              onClick={() =>
-                setOpen(!open)
-              }
-            >
-              {open ? (
-                <X size={23} />
-              ) : (
-                <Menu size={23} />
-              )}
-            </button>
           </div>
         </div>
       </header>
 
-      {open && (
-        <nav
-          className="mobile-menu"
-          aria-label="Mobile navigation"
-        >
-          {links.map(([url, title]) => (
+      <nav className="bottom-nav" aria-label="Mobile navigation">
+        {mobileLinks.map(({ href, label, icon: Icon, sections }) => {
+          const active = sections.some(section => matchesSection(pathname, section));
+          return (
             <Link
-              key={url}
-              href={url}
+              key={href}
+              href={href}
+              prefetch={false}
+              className={`bottom-nav-link${active ? " active" : ""}`}
+              aria-current={active ? (pathname === href ? "page" : "location") : undefined}
             >
-              {title}
-              <ArrowUpRight size={20} />
+              <Icon size={22} strokeWidth={active ? 2.5 : 1.8} aria-hidden="true" />
+              <span>{label}</span>
             </Link>
-          ))}
-
-          <Link href="/account">
-            MY ACCOUNT
-            <ArrowUpRight size={20} />
-          </Link>
-        </nav>
-      )}
+          );
+        })}
+      </nav>
     </>
   );
 }

@@ -1,22 +1,16 @@
-# Karma MVP — Launch Checklist
-
-## Required before the first real payment
-
-- [ ] Create Supabase project, obtain pooled `DATABASE_URL` and direct `DIRECT_URL`, test `npm run db:push`.
-- [ ] Set strong `SESSION_SECRET`, admin email and password, and provision account via `npm run db:seed`.
-- [ ] Publish real artists, events, images, stories and merch inventory from `/admin`; sample content is not seeded by default.
-- [ ] Configure PayChangu sandbox secret key and webhook secret.
-- [ ] Deploy to Vercel and set `NEXT_PUBLIC_APP_URL` to the correct HTTPS origin.
-- [ ] Configure webhook `https://YOUR-DOMAIN/api/paychangu/webhook` in PayChangu dashboard.
-- [ ] Run a real PayChangu test checkout: verify reference, amount, currency, signature, webhook, order state and inventory decrement.
-- [ ] Test duplicate webhook delivery — do not double-deduct stock.
-- [ ] Test expired/invalid payment, cancelled checkout, and under-stock paid order → `PAID_REVIEW`.
-- [ ] Verify both free-event RSVP capacity and paid-event ticket quantity.
-- [ ] Add brand-specific Instagram handle and real support/contact details.
-- [ ] Publish legally reviewed privacy policy, terms, fulfillment and refund policies.
-- [ ] Set shared distributed rate limiting, error monitoring and payment reconciliation job.
-- [ ] Set up order and RSVP confirmation emails before a larger public launch.
-
-## Notes
-
-No live PayChangu or Supabase credentials are included in this repository. This is an MVP codebase, not proof of an operating production merchant integration. Real payment tests cannot be completed without account credentials and a publicly reachable webhook URL.
+# Release gate checklist (do not skip)
+- [ ] Compare archive to actual main; backup and tag original, no force push; delete old vercel.json explicitly.
+- [ ] Generate actual package-lock, npm ci, prisma validate/generate, lint/typecheck, npm test, npm build, npm audit; resolve failures.
+- [ ] Backup/recover clone, run additive SQL, check Prisma schema and RLS in staging; preserve production.
+- [ ] Configure all local/staging credentials, separate test payment key and test DB; never use real payment data in test.
+- [ ] Enrol every admin with trusted authenticator; verify password + fresh TOTP, reused code rejected, admin session expires, customer blocked from admin.
+- [ ] Check same-origin invalid/no origin rejected, Redis failure fails closed, login and forms Turnstile valid/replayed/invalid, webhook valid/invalid signature.
+- [ ] Verify old customer password, Google login, no auto-link, guest and cross-device cart, existing shop images/variants, all delivery modes, admin CRUD/media upload; verify mobile layout and CSP console.
+- [ ] Verify RSVP sends confirmation, no seat consumed before confirmation, expired link fails, concurrent last-seat claims allow one, duplicate link does not deduct twice.
+- [ ] On isolated DB, mock/test payment success, failure, cancellation, wrong amount/currency/reference, repeated webhook, concurrent checkout of last stock, hold expiry, late success with insufficient stock => PAID_REVIEW. Confirm stock deducted exactly once and paid order/receipt/tickets are atomic. Test retry ID and guest lookup.
+- [ ] Check QR/account permission, door scanner/manual entry, two devices attempting same code simultaneously, one success only. No offline admission.
+- [ ] Check Resend verified sender, retry and failure logs, scheduled job, admin alert, no customer info in error telemetry.
+- [ ] Run mobile Lighthouse/Web Vitals and slow-network checkout benchmarks; verify image sizes, CSP/font/player functionality and accessibility. No measured claim until completed.
+- [ ] Migrate production DB only after backup and staging tests; enrol admins using production encryption key. Netlify deploy main with payments disabled.
+- [ ] Verify health, production Google/Turnstile, scheduled function, free credits, security headers, actual provider webhook URL; run controlled low-value live payment and confirm ledger/inventory/receipt.
+- [ ] Review legal/privacy/returns policies and set real support/social contacts. Keep old deployment and rollback available until accepted.

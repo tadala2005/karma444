@@ -51,6 +51,9 @@ export function CheckoutForm({
   mode: PaymentMode;
 }) {
   const items = useCart(state => state.items);
+  const cartReady=useCart(state=>state.ready);
+  const cartBusy=useCart(state=>state.busy);
+  const cartError=useCart(state=>state.error);
 
   const [mounted, setMounted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -60,6 +63,8 @@ export function CheckoutForm({
   const [form, setForm] =
     useState<CheckoutDetails>(initialDetails);
 
+  const attempt = useRef<{payload:string;id:string}|null>(null);
+  const submitting = useRef(false);
   const edited = useRef({
     name: false,
     email: false
@@ -166,7 +171,7 @@ function update<K extends keyof CheckoutDetails>(
   ) {
     event.preventDefault();
 
-    if (busy) return;
+    if (busy || cartBusy || !cartReady || submitting.current) return;
 
     if (!paymentReady) {
       setError(
@@ -193,6 +198,7 @@ function update<K extends keyof CheckoutDetails>(
       return;
     }
 
+    submitting.current = true;
     setBusy(true);
     setError("");
 
@@ -217,29 +223,21 @@ function update<K extends keyof CheckoutDetails>(
           : false
       };
 
-      const response = await fetch(
-        "/api/checkout",
-        {
-          method: "POST",
-          credentials: "same-origin",
-
-          headers: {
-            "Content-Type": "application/json"
-          },
-
-          body: JSON.stringify({
-            customer,
-
-            items: items.map(item => ({
-              kind: item.kind,
-              id: item.id,
-              quantity: item.quantity,
-              size: item.size,
-              color: item.color
-            }))
-          })
-        }
-      );
+      const payload = {customer,items:items.map(item=>({kind:item.kind,id:item.id,quantity:item.quantity,size:item.size,color:item.color}))};
+      const encoded = JSON.stringify(payload);
+      // Keep only a hash and the attempt ID in tab-scoped storage, never customer details.
+      const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(encoded))), x => x.toString(16).padStart(2,"0")).join("");
+      if(!attempt.current || attempt.current.payload!==digest) {
+        let previous: {payload?:string;id?:string} | null = null;
+        try { previous = JSON.parse(sessionStorage.getItem("karma-checkout-attempt") || "null"); } catch {}
+        const reusable = previous?.payload===digest && typeof previous.id==="string" && /^[a-f0-9-]{36}$/i.test(previous.id);
+        attempt.current={payload:digest,id:reusable ? previous!.id! : crypto.randomUUID()};
+        try { sessionStorage.setItem("karma-checkout-attempt",JSON.stringify(attempt.current)); } catch {}
+      }
+      const response = await fetch("/api/checkout", {
+        method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({...payload,attemptId:attempt.current.id})
+      });
 
       const result = await response.json();
 
@@ -281,22 +279,25 @@ function update<K extends keyof CheckoutDetails>(
       );
 
     } catch (caught) {
+      void useCart.getState().load();
       setError(
         caught instanceof Error
           ? caught.message
           : "Checkout is unavailable."
       );
 
+      submitting.current = false;
       setBusy(false);
     }
   }
 
-  if (!mounted) {
+  if (!mounted || !cartReady) {
     return (
       <main className="main-container page-pad">
         <h1 className="page-title">
           CHECKOUT.
         </h1>
+      {cartError && <p role="alert">{cartError} <button onClick={()=>void useCart.getState().load()}>Retry</button></p>}
       </main>
     );
   }
@@ -352,7 +353,8 @@ function update<K extends keyof CheckoutDetails>(
           className="checkout-form"
           onSubmit={submit}
         >
-          <h2>01 / YOUR DETAILS</h2>
+          <h2>{hasMerchandise ? "01 / YOUR DETAILS" : "YOUR TICKET DETAILS"}</h2>
+          {!hasMerchandise && <p className="subtle">Your digital tickets will be available after confirmed payment. No delivery address needed. Pay with available mobile money or card methods on PayChangu.</p>}
 
           <p className="subtle">
             {loggedIn
@@ -508,6 +510,7 @@ function update<K extends keyof CheckoutDetails>(
                       rows={3}
                       maxLength={250}
                       placeholder="Area, street, landmark, or postal branch"
+                      autoComplete="street-address"
                       value={form.address}
                       onChange={event =>
                         update(
@@ -603,7 +606,7 @@ function update<K extends keyof CheckoutDetails>(
 
               <p>
                 {paymentReady
-                  ? "Continue to the payment provider to complete your purchase."
+                  ? "Continue to PayChangu to select an available payment method, including Airtel Money or TNM Mpamba where enabled. All amounts are in MWK."
                   : "Secure online payment will be available after setup."}
               </p>
             </div>
@@ -611,6 +614,7 @@ function update<K extends keyof CheckoutDetails>(
             <ShieldCheck size={22} />
           </div>
 
+          {error && attempt.current && <p className="subtle"><Link href={`/order?ref=KARMA-${attempt.current.id}`}>Check payment attempt</Link> before starting another payment.</p>}
           {error && (
             <p
               className="error-msg"
@@ -624,7 +628,7 @@ function update<K extends keyof CheckoutDetails>(
             className="btn orange fill"
             type="submit"
             disabled={
-              busy ||
+              busy || cartBusy ||
               !paymentReady ||
               items.length === 0
             }

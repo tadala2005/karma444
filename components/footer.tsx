@@ -1,5 +1,6 @@
 
 import Link from "next/link";
+import Image from "next/image";
 
 import {
   ArrowUpRight,
@@ -37,12 +38,16 @@ export function Footer() {
             <Link
               className="footer-logo"
               href="/"
+              aria-label="Karma Curated homepage"
             >
-              KARMA
-              <span className="footer-curated">
-                CURATED
-              </span>
-              <span>.</span>
+              <Image
+                src="/brand/karma-logo.webp"
+                alt=""
+                width={480}
+                height={296}
+                className="footer-brand-image"
+                unoptimized
+              />
             </Link>
 
             <p>
@@ -65,6 +70,9 @@ export function Footer() {
             <Link href="/studio">Work with us</Link>
             <Link href="/account">My account</Link>
             <Link href="/cart">Your bag</Link>
+            <Link href="/order/lookup">Find order</Link>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/policies">Delivery and refunds</Link>
           </div>
 
           <div>
@@ -76,7 +84,8 @@ export function Footer() {
               building its own culture.
             </p>
 
-            <Instagram size={21} />
+            {process.env.NEXT_PUBLIC_INSTAGRAM_URL?.startsWith("https://")&&<a href={process.env.NEXT_PUBLIC_INSTAGRAM_URL} rel="noopener noreferrer" target="_blank"><Instagram size={21}/> Instagram</a>}
+            {process.env.NEXT_PUBLIC_WHATSAPP_URL?.startsWith("https://")&&<a href={process.env.NEXT_PUBLIC_WHATSAPP_URL} rel="noopener noreferrer" target="_blank">WhatsApp</a>}
           </div>
         </div>
 

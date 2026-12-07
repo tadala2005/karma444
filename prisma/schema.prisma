@@ -37,11 +37,17 @@ model User {
   name         String
   email        String   @unique
   passwordHash String
+  googleSub    String?  @unique
+  emailVerifiedAt DateTime?
+  totpSecret String?
+  lastTotpStep Int?
   role         Role     @default(USER)
   createdAt    DateTime @default(now())
 
   orders Order[]
   rsvps  Rsvp[]
+  cart Cart?
+  creatorProfiles Artist[]
 }
 
 model Artist {
@@ -54,8 +60,17 @@ model Artist {
   image     String
   instagram String?
   spotify   String?
+  ownerUserId String?
+  owner User? @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+  merchandise Product[]
+  appearances Event[]
+  attributedItems OrderItem[]
+  referredOrders Order[]
+
   featured  Boolean  @default(false)
   createdAt DateTime @default(now())
+
+  @@index([ownerUserId])
 }
 
 model Article {
@@ -87,6 +102,10 @@ model Event {
   createdAt DateTime @default(now())
 
   rsvps Rsvp[]
+  creatorId String?
+  creator Artist? @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  commissionBps Int?
+  @@index([creatorId, date])
 }
 
 model Product {
@@ -103,6 +122,10 @@ model Product {
   createdAt   DateTime @default(now())
 
   variants ProductVariant[]
+  creatorId String?
+  creator Artist? @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  commissionBps Int?
+  @@index([creatorId])
 }
 
 model ProductVariant {
@@ -128,6 +151,10 @@ model SiteAsset {
 model Order {
   id        String  @id @default(cuid())
   reference String  @unique
+  requestHash String?
+  referralArtistId String?
+  referralArtist Artist? @relation(fields: [referralArtistId], references: [id], onDelete: SetNull)
+  reservationExpiresAt DateTime?
   userId    String?
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -142,19 +169,31 @@ model Order {
   deliveryOther         String?
   deliveryNotes         String?
   deliveryTermsAccepted Boolean @default(false)
+  dispatchCourier String?
+  trackingReference String?
+  deliveryQuote Int?
+  fulfilmentNote String?
+  fulfilmentUpdatedAt DateTime?
 
   total       Int
   currency    String      @default("MWK")
   status      OrderStatus @default(PENDING)
   paymentLink String?
+  cartId String?
+  cartRevision String?
+  lastPaymentCheckAt DateTime?
   providerRef String?
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
   items OrderItem[]
+  tickets Ticket[]
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
+  @@index([status, lastPaymentCheckAt])
+  @@index([status, reservationExpiresAt])
+  @@index([referralArtistId, status])
 }
 
 model OrderItem {
@@ -172,6 +211,12 @@ model OrderItem {
   unitPrice Int
   quantity  Int
   subtotal  Int
+  creatorId String?
+  creator Artist? @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorNameSnapshot String?
+  commissionBpsSnapshot Int?
+  commissionAmountSnapshot Int?
+  @@index([creatorId])
 }
 
 model Rsvp {
@@ -200,4 +245,65 @@ model Booking {
   brief     String
   status    String   @default("NEW")
   createdAt DateTime @default(now())
+}
+
+model Cart {
+  id String @id
+  userId String? @unique
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items Json @default("[]")
+  revision String @default(uuid())
+  updatedAt DateTime @updatedAt
+  @@index([updatedAt])
+}
+
+model AdminAudit {
+ id String @id @default(cuid())
+ actorId String
+ method String
+ path String
+ action String
+ createdAt DateTime @default(now())
+ @@index([actorId, createdAt])
+}
+
+model Ticket {
+ id String @id @default(cuid())
+ orderId String
+ order Order @relation(fields:[orderId],references:[id],onDelete:Restrict)
+ orderItemId String
+ eventId String
+ serial Int
+ code String @unique
+ checkedInAt DateTime?
+ checkedInBy String?
+ createdAt DateTime @default(now())
+ @@unique([orderItemId,serial])
+ @@index([orderId])
+ @@index([eventId])
+}
+model EmailJob {
+ id String @id @default(cuid())
+ key String @unique
+ to String
+ subject String
+ text String
+ attempts Int @default(0)
+ nextAttemptAt DateTime @default(now())
+ sentAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([sentAt,nextAttemptAt])
+}
+
+model RsvpRequest {
+ id String @id @default(cuid())
+ eventId String
+ name String
+ email String
+ userId String?
+ expiresAt DateTime
+ confirmedAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([expiresAt])
+ @@index([eventId,email])
 }

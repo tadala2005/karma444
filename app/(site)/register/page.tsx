@@ -12,7 +12,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Join Karma Curated"
+  title: "Join"
 };
 
 export default async function Page() {

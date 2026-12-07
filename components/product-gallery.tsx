@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { KarmaImage } from "@/components/karma-image";
 
 type Props = {
   name: string;
@@ -24,8 +25,8 @@ export function ProductGallery({
   return (
     <div className="product-gallery-wrap">
       <div className="product-gallery">
-        <img
-          src={images[current] || image}
+        <KarmaImage
+          priority src={images[current] || image}
           alt={`${name} — marketing photo ${current + 1}`}
         />
       </div>
@@ -53,9 +54,9 @@ export function ProductGallery({
               aria-pressed={index === current}
               onClick={() => setCurrent(index)}
             >
-              <img
+              <KarmaImage
                 src={url}
-                alt=""
+                sizes="80px" alt=""
               />
             </button>
           ))}

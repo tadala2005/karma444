@@ -1,0 +1,3 @@
+'use client';
+import {useState} from 'react';
+export function MusicPlayer({url}:{url:string}){const [opened,setOpened]=useState(false);let embed:string|null=null;try{const u=new URL(url);if(u.protocol==='https:'&&u.hostname==='open.spotify.com'&&/^\/(artist|album|track|playlist)\/[a-zA-Z0-9]+\/?$/.test(u.pathname))embed='https://open.spotify.com/embed'+u.pathname;}catch{}if(!embed)return null;return <div className="account-panel">{opened?<iframe title="Spotify music player" src={embed} width="100%" height={352} loading="lazy" allow="encrypted-media; autoplay; clipboard-write" referrerPolicy="no-referrer" style={{border:0}}/>:<button className="btn outline" onClick={()=>setOpened(true)}>LOAD SPOTIFY PLAYER</button>}</div>}

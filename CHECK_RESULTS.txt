@@ -1,0 +1,115 @@
+TypeScript/TSX files parsed: 139; syntax errors: 0
+TAP version 13
+# Subtest: whole MWK commission is rounded deterministically
+ok 1 - whole MWK commission is rounded deterministically
+  ---
+  duration_ms: 0.850223
+  type: 'test'
+  ...
+# Subtest: invalid commission terms rejected
+ok 2 - invalid commission terms rejected
+  ---
+  duration_ms: 0.441359
+  type: 'test'
+  ...
+# Subtest: unverified or refunded sales excluded
+ok 3 - unverified or refunded sales excluded
+  ---
+  duration_ms: 0.126392
+  type: 'test'
+  ...
+# Subtest: commercial CSV escapes quotes and spreadsheet formula text
+ok 4 - commercial CSV escapes quotes and spreadsheet formula text
+  ---
+  duration_ms: 0.30883
+  type: 'test'
+  ...
+# Subtest: Accepts valid webhook HMAC-SHA256
+ok 5 - Accepts valid webhook HMAC-SHA256
+  ---
+  duration_ms: 3.442815
+  type: 'test'
+  ...
+# Subtest: Rejects missing webhook secret
+ok 6 - Rejects missing webhook secret
+  ---
+  duration_ms: 0.158673
+  type: 'test'
+  ...
+# Subtest: Requires exact reference, amount and currency
+ok 7 - Requires exact reference, amount and currency
+  ---
+  duration_ms: 0.413458
+  type: 'test'
+  ...
+# Subtest: Payment statuses cannot be confused
+ok 8 - Payment statuses cannot be confused
+  ---
+  duration_ms: 0.211298
+  type: 'test'
+  ...
+# Subtest: Rejects zero, negative, fractional and unsafe payment totals
+ok 9 - Rejects zero, negative, fractional and unsafe payment totals
+  ---
+  duration_ms: 0.144517
+  type: 'test'
+  ...
+# Subtest: allows local redirects
+ok 10 - allows local redirects
+  ---
+  duration_ms: 1.010714
+  type: 'test'
+  ...
+# Subtest: rejects external and normalized network-path redirects
+ok 11 - rejects external and normalized network-path redirects
+  ---
+  duration_ms: 0.225021
+  type: 'test'
+  ...
+# Subtest: held inventory prevents overselling variants
+ok 12 - held inventory prevents overselling variants
+  ---
+  duration_ms: 1.658769
+  type: 'test'
+  ...
+# Subtest: total product and event capacity are bounded
+ok 13 - total product and event capacity are bounded
+  ---
+  duration_ms: 0.434786
+  type: 'test'
+  ...
+# Subtest: checkout detects changed price
+ok 14 - checkout detects changed price
+  ---
+  duration_ms: 0.205422
+  type: 'test'
+  ...
+# Subtest: RFC 6238 six-digit truncation and base32
+ok 15 - RFC 6238 six-digit truncation and base32
+  ---
+  duration_ms: 2.553538
+  type: 'test'
+  ...
+# Subtest: origin requires exact configured origin
+ok 16 - origin requires exact configured origin
+  ---
+  duration_ms: 20.499618
+  type: 'test'
+  ...
+# Subtest: Redis limiter denies outage, accepts only explicit success
+ok 17 - Redis limiter denies outage, accepts only explicit success
+  ---
+  duration_ms: 4.246513
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 262.998806
+
+CSS/JS syntax: passed. npm registry DNS lookup: failed. Full npm/Prisma/build/integration checks not performed.

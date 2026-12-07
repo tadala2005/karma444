@@ -5,12 +5,15 @@ import type {
 } from "next";
 
 import "./globals.css";
+import {headers} from "next/headers";
+export const dynamic="force-dynamic";
 
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { Pwa } from "@/components/pwa";
 
 export const metadata: Metadata = {
+  ...(process.env.NEXT_PUBLIC_APP_URL?{metadataBase:new URL(process.env.NEXT_PUBLIC_APP_URL)}:{}),
   title: {
     default: "Karma Curated — What You Deserve",
     template: "%s | Karma Curated"
@@ -22,6 +25,11 @@ export const metadata: Metadata = {
   applicationName: "Karma Curated",
 
   manifest: "/manifest.webmanifest",
+
+  icons: {
+    icon: "/favicon.ico",
+    apple: [{ url: "/brand/icon-180.png", sizes: "180x180", type: "image/png" }]
+  },
 
   openGraph: {
     title: "Karma Curated — What You Deserve",
@@ -36,11 +44,12 @@ export const viewport: Viewport = {
   initialScale: 1
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children
 }: {
   children: React.ReactNode;
 }) {
+  await headers(); // Per-request nonce requires dynamic HTML; public catalogue data is cached separately.
   return (
     <html lang="en">
       <body>

@@ -18,7 +18,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "My Account — Karma Curated"
+  title: "My Account"
 };
 
 export default async function Page() {
@@ -129,6 +129,7 @@ export default async function Page() {
 
       <section className="account-panel">
         <h2>YOUR ORDERS</h2>
+        <div className="inline-links"><Link href="/account/tickets" className="btn outline">MY TICKETS</Link><Link href="/account/creator" className="btn outline">CREATOR STUDIO</Link></div>
 
         {orders.length > 0 ? (
           orders.map(order => (

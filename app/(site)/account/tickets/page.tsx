@@ -1,0 +1,7 @@
+import QRCode from "qrcode";
+import {sessionUser} from '@/lib/auth';
+import {prisma} from '@/lib/db';
+import {redirect} from 'next/navigation';
+export const dynamic='force-dynamic';
+export const metadata={title:'My tickets',robots:{index:false,follow:false}};
+export default async function Page(){const user=await sessionUser();if(!user)redirect('/login?next=/account/tickets');const tickets=await prisma.ticket.findMany({where:{order:{userId:user.id,status:{in:['PAID','PROCESSING','SHIPPED','DELIVERED']}}},include:{order:{select:{reference:true}}},orderBy:{createdAt:'desc'}});const events=await prisma.event.findMany({where:{id:{in:tickets.map(t=>t.eventId)}},select:{id:true,title:true}});const qr=await Promise.all(tickets.map(t=>QRCode.toDataURL(t.code,{width:192,margin:2,errorCorrectionLevel:"M"})));return <main className="main-container page-pad"><h1>MY TICKETS.</h1><p>Keep these codes private. They are your entry credentials.</p>{tickets.length?tickets.map((t,i)=><section className="account-panel" key={t.id}><h2>{events.find(e=>e.id===t.eventId)?.title||'Event ticket'}</h2><img src={qr[i]} width={192} height={192} style={{width:192,height:192}} alt="Ticket QR code" loading="lazy"/><p style={{overflowWrap:'anywhere'}}><code>{t.code}</code></p><p>{t.checkedInAt?'Already checked in':'Valid for one entry'}</p><small>{t.order.reference}</small></section>):<p>No paid tickets found.</p>}</main>}

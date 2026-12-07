@@ -42,6 +42,7 @@ export function paymentMode(): PaymentMode {
     if (
       url.protocol !== "https:" ||
       !url.hostname ||
+      (url.pathname !== "/") ||
       url.username ||
       url.password ||
       url.search ||

@@ -1,4 +1,6 @@
 
+import {KarmaImage} from "@/components/karma-image";
+
 import Link from "next/link";
 
 import {
@@ -64,7 +66,7 @@ export function ImageCard({
       className="editorial-card"
     >
       <div className="card-image">
-        <img
+        <KarmaImage
           src={image}
           alt={title}
         />
@@ -103,7 +105,7 @@ export function ProductCard({
       className="product-card"
     >
       <div className="product-image">
-        <img
+        <KarmaImage
           src={product.image}
           alt={product.name}
         />
@@ -149,7 +151,7 @@ export function EventCard({
       className="event-card"
     >
       <div className="event-photo">
-        <img
+        <KarmaImage
           src={event.image}
           alt={event.title}
         />
@@ -172,7 +174,7 @@ export function EventCard({
           <p className="eyebrow">
             {event.city}
             {" / "}
-            {timeLabel(event.date)}
+            {dateLabel(event.date)} · {timeLabel(event.date)} CAT
           </p>
 
           <h3>{event.title}</h3>

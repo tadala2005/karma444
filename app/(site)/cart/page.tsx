@@ -9,7 +9,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Your Bag — Karma Curated"
+  title: "Your Bag"
 };
 
 export default function Page() {

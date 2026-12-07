@@ -1,3 +1,4 @@
+import {enqueueMail,sendQueuedMail} from "@/lib/mail";
 import {
   NextResponse
 } from "next/server";
@@ -28,18 +29,8 @@ export async function GET(req: Request) {
     );
   }
 
-  if (
-    !process.env.PAYCHANGU_SECRET_KEY ||
-    !process.env.PAYCHANGU_MODE
-  ) {
-    return NextResponse.json({
-      ok: true,
-      skipped: "Provider not configured"
-    });
-  }
-
   try {
-    const orders =
+    const orders = process.env.PAYCHANGU_SECRET_KEY && process.env.PAYCHANGU_MODE ?
       await prisma.order.findMany({
         where: {
           status: {
@@ -52,30 +43,30 @@ export async function GET(req: Request) {
           createdAt: {
             lt: new Date(
               Date.now() - 5 * 60 * 1000
-            )
+            ),
+            gt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
           },
 
-          paymentLink: {
-            not: null
-          }
+          OR: [{lastPaymentCheckAt:null},{lastPaymentCheckAt:{lt:new Date(Date.now()-10*60*1000)}}]
         },
 
-        orderBy: {
-          createdAt: "desc"
-        },
+        orderBy: [{lastPaymentCheckAt:{sort:"asc",nulls:"first"}},{createdAt:"asc"}],
 
         select: {
           reference: true
         },
 
-        take: 20
-      });
+        take: 4
+      }):[];
 
     let reconciled = 0;
     let unresolved = 0;
 
-    for (const order of orders) {
+    const mailRun=sendQueuedMail().catch(()=>({sent:0}));
+    await Promise.all(orders.map(async order => {
       try {
+        const claimed=await prisma.order.updateMany({where:{reference:order.reference,status:{in:["PENDING","FAILED"]},OR:[{lastPaymentCheckAt:null},{lastPaymentCheckAt:{lt:new Date(Date.now()-9*60*1000)}}]},data:{lastPaymentCheckAt:new Date()}});
+        if(!claimed.count)return;
         await reconcileOrder(
           order.reference
         );
@@ -91,10 +82,13 @@ export async function GET(req: Request) {
           error
         );
       }
-    }
+    }));
 
+    const review=await prisma.order.findMany({where:{status:{in:["FAILED","PAID_REVIEW"]},createdAt:{gt:new Date(Date.now()-7*86400000)}},select:{id:true,reference:true,status:true,email:true},take:20,orderBy:{createdAt:"desc"}});
+    for(const o of review){if(o.status==="FAILED")await enqueueMail(prisma,`failed-${o.id}`,o.email,"Karma payment update",`Order ${o.reference}: payment was not confirmed. Contact Karma before retrying if money was deducted.`);else if(process.env.ADMIN_ALERT_EMAIL)await enqueueMail(prisma,`review-${o.id}`,process.env.ADMIN_ALERT_EMAIL,"Karma payment requires review",`Review order ${o.reference} in the admin dashboard.`);}
+    const mail=await mailRun;
     return NextResponse.json({
-      ok: true,
+      ok: true, mailSent:mail.sent,
       checked: orders.length,
       reconciled,
       unresolved

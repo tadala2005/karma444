@@ -1,3 +1,4 @@
+import { guardAdminMutation, auditSuccess } from "@/lib/admin-guard";
 
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -107,6 +108,9 @@ function storageConfig() {
 }
 
 export async function POST(request: Request) {
+  const denied = await guardAdminMutation(request);
+  if (denied) return denied;
+
   const admin = await requireAdmin();
 
   if (!admin) {
@@ -117,12 +121,12 @@ export async function POST(request: Request) {
   }
 
   if (
-    !allowRequest(
+    !(await allowRequest(
       requestIp(request),
       "media-upload",
       20,
       60_000
-    )
+    ))
   ) {
     return errorResponse(
       "Too many uploads. Try again shortly.",
@@ -130,22 +134,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const requestOrigin =
-    new URL(request.url).origin;
 
-  const origin =
-    request.headers.get("origin");
-
-  if (
-    (origin && origin !== requestOrigin) ||
-    request.headers.get("sec-fetch-site") ===
-      "cross-site"
-  ) {
-    return errorResponse(
-      "Cross-origin uploads are not allowed.",
-      403
-    );
-  }
 
   const config = storageConfig();
 
@@ -272,6 +261,7 @@ export async function POST(request: Request) {
     const url =
       `${config.endpoint}/storage/v1/object/public/${BUCKET}/${path}`;
 
+    await auditSuccess(request,`UPLOAD:${path}`);
     return NextResponse.json(
       {
         success: true,

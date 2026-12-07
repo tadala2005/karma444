@@ -14,14 +14,22 @@ export async function GET() {
     await Promise.all([
       prisma.user.findFirst({
         select: {
-          id: true
+          id: true, googleSub: true, emailVerifiedAt: true, totpSecret:true
         }
       }),
+      prisma.cart.findFirst({select:{id:true,revision:true}}),
+      prisma.adminAudit.findFirst({select:{id:true}}),
+      prisma.artist.findFirst({select:{id:true,ownerUserId:true}}),
+      prisma.event.findFirst({select:{id:true,creatorId:true,commissionBps:true}}),
+      prisma.orderItem.findFirst({select:{id:true,creatorId:true,commissionAmountSnapshot:true}}),
+      prisma.ticket.findFirst({select:{id:true}}),
+      prisma.emailJob.findFirst({select:{id:true}}),
+      prisma.rsvpRequest.findFirst({select:{id:true}}),
 
       prisma.product.findFirst({
         select: {
           id: true,
-          gallery: true
+          gallery: true, creatorId:true, commissionBps:true
         }
       }),
 
@@ -40,21 +48,22 @@ export async function GET() {
       prisma.order.findFirst({
         select: {
           id: true,
-          deliveryMethod: true,
-          deliveryTermsAccepted: true
+          deliveryMethod: true, dispatchCourier:true, trackingReference:true, deliveryQuote:true, fulfilmentUpdatedAt:true, referralArtistId:true,
+          deliveryTermsAccepted: true, requestHash:true, reservationExpiresAt:true, cartId:true, cartRevision:true, lastPaymentCheckAt:true
         }
       })
     ]);
 
+    const ready=process.env.NODE_ENV!=='production'||Boolean(process.env.UPSTASH_REDIS_REST_URL&&process.env.UPSTASH_REDIS_REST_TOKEN&&process.env.TURNSTILE_SECRET_KEY&&process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY&&process.env.SESSION_SECRET&&process.env.ADMIN_TOTP_ENCRYPTION_KEY&&process.env.CRON_SECRET&&process.env.NEXT_PUBLIC_APP_URL);
     return NextResponse.json(
       {
         service: "karma-curated",
-        status: "ok",
+        status: ready?"ok":"configuration-required",
         database: "connected",
         schema: "ready"
       },
       {
-        status: 200,
+        status: ready?200:503,
         headers: {
           "Cache-Control": "no-store"
         }

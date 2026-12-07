@@ -33,7 +33,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Karma Curated / Control Room"
+  title: "Control Room"
 };
 
 export default async function Page() {
@@ -153,6 +153,11 @@ export default async function Page() {
 
   return (
     <main className="main-container page-pad admin-page">
+<Link href="/admin/check-in" className="btn orange">DOOR CHECK-IN</Link>
+<Link href="/admin/reports" className="btn outline">COMMERCIAL REPORTS</Link>
+<Link href="/admin/creators" className="btn outline">CREATOR PARTNERS</Link>
+<a href="/api/admin/orders/export" className="btn outline">EXPORT ORDERS</a>
+
       <p className="eyebrow">
         KARMA CURATED / INTERNAL
       </p>

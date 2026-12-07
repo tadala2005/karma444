@@ -1,4 +1,6 @@
 
+import {KarmaImage} from "@/components/karma-image";
+
 import Link from "next/link";
 
 import {
@@ -30,7 +32,7 @@ export default async function Home() {
   const [
     artistData,
     news,
-    eventData,
+    allEvents,
     merchandise,
     visuals
   ] = await Promise.all([
@@ -41,6 +43,7 @@ export default async function Home() {
     getAppearance()
   ]);
 
+  const eventData=allEvents.filter(e=>new Date(e.date)>new Date());
   return (
     <main>
       <section className="hero">
@@ -78,8 +81,8 @@ export default async function Home() {
         </div>
 
         <div className="hero-photo">
-          <img
-            src={visuals.homeHero}
+          <KarmaImage
+            priority src={visuals.homeHero}
             alt="Karma Curated editorial cover"
           />
 
@@ -107,7 +110,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <div className="marquee">
+      <div className="marquee" aria-hidden="true">
         <div>
           KARMA CURATED IS CULTURE ✳
           {" "}
@@ -173,7 +176,7 @@ export default async function Home() {
                     href={`/artists/${artist.slug}`}
                     className="artist-card"
                   >
-                    <img
+                    <KarmaImage
                       src={artist.image}
                       alt={artist.name}
                     />
@@ -226,7 +229,7 @@ export default async function Home() {
 
       <section className="statement">
         <div className="statement-image">
-          <img
+          <KarmaImage
             src={visuals.homeStatement}
             alt="Karma Curated lifestyle campaign"
           />

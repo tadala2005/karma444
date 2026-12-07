@@ -1,0 +1,4 @@
+import {event} from '@/lib/catalog';
+function ics(s:string){return s.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,'\\$&').replace(/\r/g,'');}
+const timestamp=(v:Date|string)=>new Date(v).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+export async function GET(_req:Request,{params}:{params:Promise<{slug:string}>}){const {slug}=await params;const e=await event(slug);if(!e)return new Response('Not found',{status:404});const value=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Karma Curated//Events//EN','BEGIN:VEVENT',`UID:${ics(e.id)}@karma-curated`,`DTSTAMP:${timestamp(new Date())}`,`DTSTART:${timestamp(e.date)}`,`SUMMARY:${ics(e.title)}`,`LOCATION:${ics(e.venue+', '+e.city)}`,`DESCRIPTION:${ics(e.summary)}`,'END:VEVENT','END:VCALENDAR',''].join('\r\n');return new Response(value,{headers:{'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'attachment; filename="karma-event.ics"'}});}

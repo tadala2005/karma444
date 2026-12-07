@@ -202,3 +202,7 @@ test(
     );
   }
 );
+
+test('Rejects zero, negative, fractional and unsafe payment totals',()=>{
+ for(const amount of [0,-1,1000.5,Infinity,Number.MAX_SAFE_INTEGER+1])assert.equal(paymentMatchesOrder({tx_ref:'KARMA-TEST',amount,currency:'MWK',status:'success'},'KARMA-TEST',1000),false);
+});

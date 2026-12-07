@@ -4,7 +4,7 @@ import { paymentMode } from "@/lib/commerce";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Checkout — Karma Curated"
+  title: "Checkout"
 };
 
 export default function Page() {

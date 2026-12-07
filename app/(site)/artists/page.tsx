@@ -1,4 +1,6 @@
 
+import {KarmaImage} from "@/components/karma-image";
+
 import { getAppearance } from "@/lib/appearance";
 import { artists } from "@/lib/catalog";
 
@@ -63,7 +65,7 @@ export default async function Page() {
               className="artist-card"
               key={artist.slug}
             >
-              <img
+              <KarmaImage
                 alt={artist.name}
                 src={artist.image}
               />

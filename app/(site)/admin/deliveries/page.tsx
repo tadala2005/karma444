@@ -1,4 +1,6 @@
 import Link from "next/link";
+import {FulfilmentForm} from "@/components/fulfilment-form";
+import {confirmedSalesStatuses} from "@/lib/creator-core";
 
 import {
   redirect
@@ -26,7 +28,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Delivery Management — Karma Curated"
+  title: "Delivery Management"
 };
 
 export default async function Page() {
@@ -197,6 +199,7 @@ export default async function Page() {
                       id={order.id}
                       status={order.status}
                     />
+                    {confirmedSalesStatuses.some(s=>s===order.status) && order.items.some(i=>i.kind==="PRODUCT") && <details><summary>Delivery details</summary><FulfilmentForm key={order.updatedAt.toISOString()} id={order.id} version={order.updatedAt.toISOString()} courier={order.dispatchCourier} trackingReference={order.trackingReference} deliveryQuote={order.deliveryQuote} note={order.fulfilmentNote}/></details>}
                   </td>
                 </tr>
               ))}

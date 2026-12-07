@@ -80,6 +80,7 @@ test(
   () => {
     const result =
       checkoutSchema.safeParse({
+        attemptId: "e0ce4a35-9662-4a12-a9d6-79a0c1c2330d",
         customer: {
           ...baseCustomer,
           deliveryTermsAccepted: false
@@ -99,6 +100,7 @@ test(
   () => {
     const result =
       checkoutSchema.safeParse({
+        attemptId: "e0ce4a35-9662-4a12-a9d6-79a0c1c2330d",
         customer: {
           ...baseCustomer,
           address: ""
@@ -118,6 +120,7 @@ test(
   () => {
     const result =
       checkoutSchema.safeParse({
+        attemptId: "e0ce4a35-9662-4a12-a9d6-79a0c1c2330d",
         customer: {
           ...baseCustomer,
           deliveryMethod: "PICKUP",
@@ -138,6 +141,7 @@ test(
   () => {
     const result =
       checkoutSchema.safeParse({
+        attemptId: "e0ce4a35-9662-4a12-a9d6-79a0c1c2330d",
         customer: {
           ...baseCustomer,
           deliveryMethod: "OTHER",
@@ -158,6 +162,7 @@ test(
   () => {
     const result =
       checkoutSchema.safeParse({
+        attemptId: "e0ce4a35-9662-4a12-a9d6-79a0c1c2330d",
         customer: {
           ...baseCustomer,
           deliveryMethod: "NONE",
@@ -196,3 +201,10 @@ test(
     );
   }
 );
+
+
+test("Checkout requires a UUID attempt identifier", () => {
+  assert.equal(checkoutSchema.safeParse({customer:baseCustomer,items:[productItem]}).success,false);
+  assert.equal(checkoutSchema.safeParse({attemptId:"not-a-uuid",customer:baseCustomer,items:[productItem]}).success,false);
+  assert.equal(checkoutSchema.safeParse({attemptId:"e0ce4a35-9662-4a12-a9d6-79a0c1c2330d",customer:baseCustomer,items:[productItem]}).success,true);
+});

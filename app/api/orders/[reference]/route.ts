@@ -1,3 +1,4 @@
+import {mayReadOrder} from "@/lib/order-access";
 import {
   NextResponse
 } from "next/server";
@@ -65,6 +66,7 @@ export async function GET(
       );
     }
 
+    if(!await mayReadOrder(order))return NextResponse.json({error:"Order access requires sign-in or guest lookup"},{status:403});
     const user =
       await sessionUser();
 
@@ -100,6 +102,13 @@ export async function GET(
             order.items,
 
           physical,
+          fulfilment: physical ? {
+            courier:order.dispatchCourier,
+            trackingReference:order.trackingReference,
+            deliveryQuote:order.deliveryQuote,
+            note:order.fulfilmentNote,
+            updatedAt:order.fulfilmentUpdatedAt
+          } : null,
 
           deliveryMethod:
             order.deliveryMethod,

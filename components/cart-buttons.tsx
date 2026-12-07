@@ -78,6 +78,9 @@ export function AddToCart({
 
   const add = useCart(state => state.add);
   const cartItems = useCart(state => state.items);
+  const cartBusy = useCart(state => state.busy);
+  const cartReady = useCart(state => state.ready);
+  const cartError = useCart(state => state.error);
 
   const sizes = useMemo(
     () => [
@@ -161,10 +164,10 @@ export function AddToCart({
     setAdded(false);
   }
 
-  function addItem(): boolean {
+  async function addItem(): Promise<boolean> {
     if (!canAdd) return false;
 
-    add({
+    const saved = await add({
       id: item.id,
       kind,
       slug: item.slug,
@@ -185,13 +188,14 @@ export function AddToCart({
         : undefined
     });
 
+    if (!saved) return false;
     setAdded(true);
 
     return true;
   }
 
-  function fastCheckout() {
-    if (!addItem()) return;
+  async function fastCheckout() {
+    if (!(await addItem())) return;
 
     // Includes other existing bag items.
     // The entire bag is shown at checkout.
@@ -200,6 +204,7 @@ export function AddToCart({
 
   return (
     <div className="purchase-actions">
+      {cartError && <p className="error-msg" role="alert">{cartError} <button type="button" onClick={()=>void useCart.getState().load()}>Retry</button></p>}
       {variantsRequired && (
         <>
           <div className="size-picker">
@@ -323,6 +328,7 @@ export function AddToCart({
           <button
             type="button"
             aria-label="Decrease quantity"
+            disabled={qty<=1}
             onClick={() =>
               setQty(
                 Math.max(1, qty - 1)
@@ -337,6 +343,7 @@ export function AddToCart({
           <button
             type="button"
             aria-label="Increase quantity"
+            disabled={qty>=Math.min(10,available)}
             onClick={() =>
               setQty(
                 Math.min(
@@ -356,11 +363,11 @@ export function AddToCart({
 
         <button
           type="button"
-          disabled={!canAdd}
-          className="btn dark grow"
-          onClick={addItem}
+          disabled={!canAdd || cartBusy || !cartReady}
+          className={`btn ${kind === "TICKET" ? "orange" : "dark"} grow`}
+          onClick={kind === "TICKET" ? fastCheckout : addItem}
         >
-          {added ? (
+          {kind === "TICKET" ? <>BUY TICKETS <ArrowRight size={18}/></> : added ? (
             <>
               <Check size={18} />
               ADDED TO BAG
@@ -378,15 +385,15 @@ export function AddToCart({
 
       <button
         type="button"
-        disabled={!canAdd}
-        className="btn orange fill"
+        disabled={!canAdd || cartBusy || !cartReady}
+        className={`btn ${kind === "TICKET" ? "outline" : "orange"} fill`}
         style={{
           width: "100%",
           marginTop: 12
         }}
-        onClick={fastCheckout}
+        onClick={kind === "TICKET" ? addItem : fastCheckout}
       >
-        FAST CHECKOUT
+        {kind === "TICKET" ? (added ? "ADDED TO BAG" : "ADD TO BAG") : "FAST CHECKOUT"}
         <ArrowRight size={18} />
       </button>
 
@@ -395,8 +402,7 @@ export function AddToCart({
           ? "Choose your size and color first."
           : "Confirm your selection before payment."}
         {" "}
-        Fast checkout includes other items
-        already in your bag.
+        {kind === "TICKET" ? "Buy tickets includes other items already in your bag. Review your full order before payment." : "Fast checkout includes other items already in your bag."}
         No account is required.
       </p>
     </div>

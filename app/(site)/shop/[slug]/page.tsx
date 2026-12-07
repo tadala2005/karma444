@@ -1,3 +1,5 @@
+import {listingCreator} from "@/lib/creator-catalog";
+import {StructuredData} from "@/components/structured-data";
 
 import {
   product,
@@ -33,12 +35,12 @@ export default async function Page({
     notFound();
   }
 
-  const related = (await products())
-    .filter(other => other.slug !== item.slug)
-    .slice(0, 3);
+  const [all,creator] = await Promise.all([products(),listingCreator("PRODUCT",item.id)]);
+  const related = all.filter(other => other.slug !== item.slug).slice(0,3);
 
   return (
     <main className="main-container page-pad">
+      <StructuredData data={{"@type":"Product",name:item.name,description:item.description,image:item.image,offers:{"@type":"Offer",price:item.price,priceCurrency:"MWK",availability:item.stock>0?"https://schema.org/InStock":"https://schema.org/SoldOut"}}}/>
       <Link
         href="/shop"
         className="eyebrow"
@@ -63,6 +65,7 @@ export default async function Page({
 
           <h1>{item.name}</h1>
           <h2>{money(item.price)}</h2>
+          {creator && <p><Link href={`/artists/${creator.slug}`} className="creator-link">FROM {creator.name.toUpperCase()} ↗</Link></p>}
 
           <p className="product-description">
             {item.description}
@@ -113,3 +116,5 @@ export default async function Page({
     </main>
   );
 }
+
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}){const {slug}=await params;const item=await product(slug);if(!item)return {title:"Not found"};return {title:item.name,description:item.description.slice(0,160),alternates:{canonical:`/shop/${slug}`},openGraph:{title:item.name,description:item.description.slice(0,160),images:[item.image]},twitter:{card:"summary_large_image" as const,images:[item.image]}};}

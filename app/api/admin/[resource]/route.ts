@@ -1,3 +1,5 @@
+import {revalidateTag} from "next/cache";
+import { guardAdminMutation, auditSuccess } from "@/lib/admin-guard";
 
 import { NextResponse } from "next/server";
 
@@ -27,6 +29,9 @@ export async function POST(
   req: Request,
   { params }: Context
 ) {
+  const denied = await guardAdminMutation(req);
+  if (denied) return denied;
+
   if (!(await requireAdmin())) {
     return NextResponse.json(
       { error: "Forbidden" },
@@ -35,12 +40,12 @@ export async function POST(
   }
 
   if (
-    !allowRequest(
+    !(await allowRequest(
       requestIp(req),
       "admin",
       60,
       60000
-    )
+    ))
   ) {
     return NextResponse.json(
       { error: "Too many requests" },
@@ -110,6 +115,8 @@ export async function POST(
         );
     }
 
+    if(resource==="artists"||resource==="articles")revalidateTag(resource);
+    await auditSuccess(req,`CREATE:${resource}:${item.id}`);
     return NextResponse.json(
       { item },
       { status: 201 }

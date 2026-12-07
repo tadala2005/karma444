@@ -1,0 +1,30 @@
+-- Apply AFTER commercial-additive.sql; first validate in a backed-up staging project.
+BEGIN;
+ALTER TABLE public."Artist" ADD COLUMN IF NOT EXISTS "ownerUserId" TEXT REFERENCES public."User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+CREATE INDEX IF NOT EXISTS "Artist_ownerUserId_idx" ON public."Artist"("ownerUserId");
+ALTER TABLE public."Product" ADD COLUMN IF NOT EXISTS "creatorId" TEXT REFERENCES public."Artist"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE public."Product" ADD COLUMN IF NOT EXISTS "commissionBps" INTEGER CHECK ("commissionBps" BETWEEN 0 AND 10000);
+CREATE INDEX IF NOT EXISTS "Product_creatorId_idx" ON public."Product"("creatorId");
+ALTER TABLE public."Event" ADD COLUMN IF NOT EXISTS "creatorId" TEXT REFERENCES public."Artist"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE public."Event" ADD COLUMN IF NOT EXISTS "commissionBps" INTEGER CHECK ("commissionBps" BETWEEN 0 AND 10000);
+CREATE INDEX IF NOT EXISTS "Event_creatorId_date_idx" ON public."Event"("creatorId","date");
+ALTER TABLE public."OrderItem" ADD COLUMN IF NOT EXISTS "creatorId" TEXT REFERENCES public."Artist"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE public."OrderItem" ADD COLUMN IF NOT EXISTS "creatorNameSnapshot" TEXT;
+ALTER TABLE public."OrderItem" ADD COLUMN IF NOT EXISTS "commissionBpsSnapshot" INTEGER CHECK ("commissionBpsSnapshot" BETWEEN 0 AND 10000);
+ALTER TABLE public."OrderItem" ADD COLUMN IF NOT EXISTS "commissionAmountSnapshot" INTEGER CHECK ("commissionAmountSnapshot" >= 0);
+CREATE INDEX IF NOT EXISTS "OrderItem_creatorId_idx" ON public."OrderItem"("creatorId");
+ALTER TABLE public."Order" ADD COLUMN IF NOT EXISTS "referralArtistId" TEXT REFERENCES public."Artist"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+CREATE INDEX IF NOT EXISTS "Order_referralArtistId_status_idx" ON public."Order"("referralArtistId","status");
+ALTER TABLE public."Order" ADD COLUMN IF NOT EXISTS "dispatchCourier" TEXT;
+ALTER TABLE public."Order" ADD COLUMN IF NOT EXISTS "trackingReference" TEXT;
+ALTER TABLE public."Order" ADD COLUMN IF NOT EXISTS "deliveryQuote" INTEGER CHECK ("deliveryQuote" >= 0);
+ALTER TABLE public."Order" ADD COLUMN IF NOT EXISTS "fulfilmentNote" TEXT;
+ALTER TABLE public."Order" ADD COLUMN IF NOT EXISTS "fulfilmentUpdatedAt" TIMESTAMP(3);
+-- Existing server-side Prisma access must be retained; no public API exposure of ownership or commission terms.
+ALTER TABLE public."Artist" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public."Product" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public."Event" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public."Order" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public."OrderItem" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public."Artist",public."Product",public."Event",public."Order",public."OrderItem" FROM anon,authenticated;
+COMMIT;

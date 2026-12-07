@@ -1,0 +1,5 @@
+import {NextResponse} from 'next/server';
+import {guardAdminMutation,auditSuccess} from '@/lib/admin-guard';
+import {requireAdmin} from '@/lib/auth';
+import {prisma} from '@/lib/db';
+export async function POST(req:Request){const denied=await guardAdminMutation(req);if(denied)return denied;const admin=await requireAdmin();if(!admin)return NextResponse.json({error:'Forbidden'},{status:403});try{const {code,eventId}=await req.json();if(typeof code!=='string'||!/^[a-f0-9]{32}$/i.test(code)||typeof eventId!=='string')return NextResponse.json({error:'Invalid code'},{status:400});const changed=await prisma.ticket.updateMany({where:{code:code.toLowerCase(),eventId,checkedInAt:null,order:{status:{in:['PAID','PROCESSING','SHIPPED','DELIVERED']}}},data:{checkedInAt:new Date(),checkedInBy:admin.id}});if(changed.count===1)await auditSuccess(req,`CHECK_IN:${eventId}`);return changed.count===1?NextResponse.json({message:'Entry approved'}):NextResponse.json({error:'Invalid, unpaid, wrong event or already used ticket'},{status:409});}catch{return NextResponse.json({error:'Check-in unavailable. Do not admit without confirmation.'},{status:503});}}

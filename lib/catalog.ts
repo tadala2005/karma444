@@ -1,3 +1,4 @@
+import {unstable_cache} from "next/cache";
 import {
   prisma
 } from "@/lib/db";
@@ -30,12 +31,13 @@ function sampleProducts() {
   }));
 }
 
-export async function artists() {
+async function loadArtists() {
   if (!hasDatabase()) {
     return demoArtists;
   }
 
   return prisma.artist.findMany({
+    select:{id:true,name:true,slug:true,bio:true,genre:true,city:true,image:true,instagram:true,spotify:true,featured:true,createdAt:true},
     orderBy: [
       { featured: "desc" },
       { createdAt: "desc" }
@@ -43,12 +45,13 @@ export async function artists() {
   });
 }
 
-export async function articles() {
+async function loadArticles() {
   if (!hasDatabase()) {
     return demoArticles;
   }
 
   return prisma.article.findMany({
+    where:{publishedAt:{lte:new Date()}},
     orderBy: [
       { featured: "desc" },
       { publishedAt: "desc" }
@@ -62,6 +65,7 @@ export async function events() {
   }
 
   return prisma.event.findMany({
+    select:{id:true,slug:true,title:true,summary:true,image:true,venue:true,city:true,date:true,price:true,capacity:true,remaining:true,featured:true,createdAt:true},
     orderBy: {
       date: "asc"
     }
@@ -74,12 +78,9 @@ export async function products() {
   }
 
   return prisma.product.findMany({
-    include: {
-      variants: {
-        where: {
-          active: true
-        }
-      }
+    select: {
+      id:true,slug:true,name:true,description:true,image:true,category:true,price:true,stock:true,featured:true,gallery:true,createdAt:true,
+      variants:{where:{active:true}}
     },
 
     orderBy: [
@@ -89,7 +90,7 @@ export async function products() {
   });
 }
 
-export async function artist(
+async function loadArtist(
   slug: string
 ) {
   if (!hasDatabase()) {
@@ -99,13 +100,14 @@ export async function artist(
   }
 
   return prisma.artist.findUnique({
+    select:{id:true,name:true,slug:true,bio:true,genre:true,city:true,image:true,instagram:true,spotify:true,featured:true,createdAt:true},
     where: {
       slug
     }
   });
 }
 
-export async function article(
+async function loadArticle(
   slug: string
 ) {
   if (!hasDatabase()) {
@@ -114,10 +116,8 @@ export async function article(
     ) ?? null;
   }
 
-  return prisma.article.findUnique({
-    where: {
-      slug
-    }
+  return prisma.article.findFirst({
+    where: {slug,publishedAt:{lte:new Date()}}
   });
 }
 
@@ -131,6 +131,7 @@ export async function event(
   }
 
   return prisma.event.findUnique({
+    select:{id:true,slug:true,title:true,summary:true,image:true,venue:true,city:true,date:true,price:true,capacity:true,remaining:true,featured:true,createdAt:true},
     where: {
       slug
     }
@@ -151,12 +152,14 @@ export async function product(
       slug
     },
 
-    include: {
-      variants: {
-        where: {
-          active: true
-        }
-      }
+    select: {
+      id:true,slug:true,name:true,description:true,image:true,category:true,price:true,stock:true,featured:true,gallery:true,createdAt:true,
+      variants:{where:{active:true}}
     }
   });
 }
+
+export const artists=unstable_cache(loadArtists,["artists"],{revalidate:120,tags:["artists"]});
+export const articles=unstable_cache(loadArticles,["articles"],{revalidate:60,tags:["articles"]});
+export const artist=unstable_cache(loadArtist,["artist"],{revalidate:120,tags:["artists"]});
+export const article=unstable_cache(loadArticle,["article"],{revalidate:60,tags:["articles"]});

@@ -1,3 +1,5 @@
+import {revalidateTag} from "next/cache";
+import { guardAdminMutation, auditSuccess } from "@/lib/admin-guard";
 
 import { NextResponse } from "next/server";
 
@@ -165,6 +167,9 @@ export async function PATCH(
   req: Request,
   { params }: Context
 ) {
+  const denied = await guardAdminMutation(req);
+  if (denied) return denied;
+
   if (!(await requireAdmin())) {
     return NextResponse.json(
       { error: "Forbidden" },
@@ -181,6 +186,8 @@ export async function PATCH(
       await req.json()
     );
 
+    if(resource==="artists"||resource==="articles")revalidateTag(resource);
+    await auditSuccess(req,`UPDATE:${resource}:${id}`);
     return NextResponse.json({ item });
 
   } catch (error: any) {
@@ -206,6 +213,9 @@ export async function DELETE(
   _req: Request,
   { params }: Context
 ) {
+  const denied = await guardAdminMutation(_req);
+  if (denied) return denied;
+
   if (!(await requireAdmin())) {
     return NextResponse.json(
       { error: "Forbidden" },
@@ -288,6 +298,8 @@ export async function DELETE(
         );
     }
 
+    if(resource==="artists"||resource==="articles")revalidateTag(resource);
+    await auditSuccess(_req,`DELETE:${resource}:${id}`);
     return NextResponse.json({ ok: true });
 
   } catch {

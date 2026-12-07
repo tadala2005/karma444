@@ -1,3 +1,6 @@
+import {assertAvailable,ReservationUnavailable} from "./reservations";
+import {enqueueMail} from "./mail";
+import {issueTickets} from "./tickets";
 import {
   validWebhookSignature as checkWebhook,
   paymentMatchesOrder,
@@ -8,12 +11,19 @@ import {
 import {
   prisma
 } from "./db";
+import { clearPurchasedCart } from "./cart";
 
 import {
   paymentMode
 } from "./commerce";
 
 const API = "https://api.paychangu.com";
+
+// PayChangu documents both sandbox and test labels for non-live checkout.
+function normalizeMode(value: unknown): string {
+  const mode=String(value).toLowerCase();
+  return mode==="sandbox"?"test":mode;
+}
 
 export class PaymentError extends Error {}
 
@@ -56,7 +66,7 @@ async function apiRequest(
 
       cache: "no-store",
 
-      signal: AbortSignal.timeout(20000)
+      signal: AbortSignal.timeout(10000)
     }
   );
 
@@ -106,7 +116,7 @@ export async function startPayment(args: {
   }
 
   const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL!;
+    new URL(process.env.NEXT_PUBLIC_APP_URL!).origin;
 
   const names = args.name
     .trim()
@@ -150,7 +160,7 @@ export async function startPayment(args: {
 
   if (
     returnedMode &&
-    returnedMode !== mode
+    normalizeMode(returnedMode) !== mode
   ) {
     throw new PaymentError(
       "Payment environment mismatch."
@@ -244,7 +254,7 @@ export async function verifyProviderPayment(
   }
 
   if (
-    data.mode !== expectedMode
+    normalizeMode(data.mode) !== expectedMode
   ) {
     throw new PaymentError(
       "Payment environment mismatch."
@@ -265,7 +275,7 @@ export async function verifyProviderPayment(
       String(data.currency),
 
     mode:
-      String(data.mode),
+      normalizeMode(data.mode),
 
     reference:
       typeof data.reference === "string"
@@ -352,10 +362,9 @@ export async function reconcileOrder(
       );
     }
 
-    // An overpayment is real money,
-    // but requires human review/refund.
+    // Any positive amount different from the total requires human review.
     if (
-      payment.amount > existing.total
+      payment.amount > 0 && payment.amount !== existing.total
     ) {
       await prisma.order.updateMany({
         where: {
@@ -430,6 +439,7 @@ export async function reconcileOrder(
               return current;
             }
 
+            try{await assertAvailable(tx,current.items,current.reference);}catch(e){if(e instanceof ReservationUnavailable)throw new OutOfStock("Stock held by another customer");throw e;}
             for (
               const item of current.items
             ) {
@@ -525,6 +535,9 @@ export async function reconcileOrder(
               }
             }
 
+            const tickets=await issueTickets(tx,current);
+            await enqueueMail(tx,`receipt-${current.id}`,current.email,"Karma Curated payment confirmed",`Order ${current.reference} — MWK ${current.total}. ${tickets.length?`Your ticket codes (keep private): ${tickets.map(t=>t.code).join(", ")}`:"We will contact you about fulfilment."}`);
+            await clearPurchasedCart(tx,current.cartId,current.cartRevision);
             return tx.order.update({
               where: {
                 reference

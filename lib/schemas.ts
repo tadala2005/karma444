@@ -272,11 +272,12 @@ export const productSchema = z.object({
   }
 });
 
+
 export function errorMessage(error: unknown) {
   if (error instanceof z.ZodError) {
-    return error.errors
+    return error.issues
       .map(
-        issue =>
+        (issue) =>
           `${issue.path.join(".")}: ${issue.message}`
       )
       .join("; ");
@@ -284,3 +285,4 @@ export function errorMessage(error: unknown) {
 
   return "Request could not be completed";
 }
+

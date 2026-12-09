@@ -3,6 +3,8 @@ export type VariantInput = {
   size: string;
   color: string;
   stock: number;
+  image?: string | null;
+  swatch?: string | null;
 };
 
 export function normalizedVariantKey(

@@ -10,6 +10,7 @@ export const dynamic="force-dynamic";
 
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import {AnalyticsConsent} from "@/components/analytics-consent";
 import { Pwa } from "@/components/pwa";
 
 export const metadata: Metadata = {
@@ -53,6 +54,7 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body>
+        <a className="v14-skip" href="#main-content">Skip to content</a>
         <Pwa />
         <Header />
 
@@ -63,9 +65,10 @@ export default async function RootLayout({
           </div>
         )}
 
-        {children}
+        <div id="main-content" tabIndex={-1}>{children}</div>
 
         <Footer />
+        <AnalyticsConsent />
       </body>
     </html>
   );

@@ -15,11 +15,13 @@ export async function POST(req:Request) {
     const body=await req.json();
     if(!await verifyChallenge(body?.turnstileToken,"login"))return NextResponse.json({error:"Security verification failed. Please try again."},{status:400});
     const {email,password}=loginSchema.parse(body);
+    const limits=await Promise.all([allowRequest(email,"login-account",5,15*60*1000),allowRequest(requestIp(req)+":"+email,"login-pair",5,15*60*1000)]);
+    if(limits.some(ok=>!ok))return NextResponse.json({error:"Too many attempts. Try again later."},{status:429});
     const user=await prisma.user.findUnique({where:{email}});
     const matches=await bcrypt.compare(password,user?.passwordHash || DUMMY_HASH);
     if(!user || user.googleSub || !matches) return NextResponse.json({error:'Incorrect email or password'},{status:401});
     if(user.role==='ADMIN' && !await verifyAdminTotp(user,body.totp))return NextResponse.json({error:"Incorrect credentials or verification code"},{status:401});
-    await issueSession(user.id,user.role==='ADMIN');
+    await issueSession(user.id,user.role==='ADMIN',user.sessionVersion);
     return NextResponse.json({user:{id:user.id,name:user.name,email:user.email,role:user.role}});
   }catch(e:any){
     if(e?.name==='ZodError') return NextResponse.json({error:'Valid email and password required'},{status:400});

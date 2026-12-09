@@ -1,3 +1,7 @@
+import {ProductActions} from "@/components/v14-actions";
+import {sessionUser} from "@/lib/auth";
+import {prisma} from "@/lib/db";
+import {ProductDetail} from "@/components/product-detail";
 import {listingCreator} from "@/lib/creator-catalog";
 import {StructuredData} from "@/components/structured-data";
 
@@ -10,15 +14,10 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 
 import {
-  ArrowLeft,
-  PackageCheck,
-  ShieldCheck
+  ArrowLeft
 } from "lucide-react";
 
-import { money } from "@/lib/format";
 import { ProductCard } from "@/components/ui";
-import { AddToCart } from "@/components/cart-buttons";
-import { ProductGallery } from "@/components/product-gallery";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +34,9 @@ export default async function Page({
     notFound();
   }
 
-  const [all,creator] = await Promise.all([products(),listingCreator("PRODUCT",item.id)]);
+  const [all,creator] = await Promise.all([products(1,12),listingCreator("PRODUCT",item.id)]);
+  const user=await sessionUser();
+  const saved=user?!!await prisma.wishlistItem.findUnique({where:{userId_productId:{userId:user.id,productId:item.id}}}):false;
   const related = all.filter(other => other.slug !== item.slug).slice(0,3);
 
   return (
@@ -49,49 +50,8 @@ export default async function Page({
         BACK TO THE DROP
       </Link>
 
-      <section className="product-detail">
-        <ProductGallery
-          name={item.name}
-          image={item.image}
-          gallery={item.gallery || []}
-        />
-
-        <div className="product-info">
-          <p className="eyebrow">
-            KARMA CURATED /
-            {" "}
-            {item.category.toUpperCase()}
-          </p>
-
-          <h1>{item.name}</h1>
-          <h2>{money(item.price)}</h2>
-          {creator && <p><Link href={`/artists/${creator.slug}`} className="creator-link">FROM {creator.name.toUpperCase()} ↗</Link></p>}
-
-          <p className="product-description">
-            {item.description}
-          </p>
-
-          <div className="product-divider" />
-
-          <AddToCart
-            item={item}
-            variants={item.variants || []}
-          />
-
-          <div className="product-benefits">
-            <p>
-              <PackageCheck size={20} />
-              Local delivery and collection
-              arranged after purchase
-            </p>
-
-            <p>
-              <ShieldCheck size={20} />
-              Secure payment via PayChangu
-            </p>
-          </div>
-        </div>
-      </section>
+      <ProductDetail item={item} creator={creator}/>
+      <ProductActions id={item.id} stock={item.stock} variants={item.variants.map(v=>({id:v.id,size:v.size,color:v.color,stock:v.stock}))} saved={saved} signedIn={!!user}/>
 
       {related.length > 0 && (
         <section className="section-block">

@@ -19,6 +19,8 @@ export function paymentMode(): PaymentMode {
     return "disabled";
   }
 
+  if(mode==="test"&&process.env.KARMA_ALLOW_TEST_PAYMENTS!=="true")return "disabled";
+
   const secretKey =
     process.env.PAYCHANGU_SECRET_KEY?.trim();
 

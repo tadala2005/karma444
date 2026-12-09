@@ -1,0 +1,6 @@
+export type ShopVariant={id:string;size:string;color:string;stock:number;image?:string|null;swatch?:string|null};
+const colors:Record<string,string>={BLACK:'#111111',WHITE:'#fafafa',CREAM:'#e6decc',RED:'#a91c2a',BLUE:'#214b84',NAVY:'#192c44',GREEN:'#476549',GREY:'#969696',GRAY:'#969696',BROWN:'#7a4f37',PINK:'#efb2bc',PURPLE:'#6a508d',ORANGE:'#e97527',YELLOW:'#ebca3d',BEIGE:'#c9b79f',OLIVE:'#686b42',BURGUNDY:'#701b37'};
+export function colorSwatch(color:string,swatch?:string|null){if(swatch&&/^#[0-9a-f]{6}$/i.test(swatch))return swatch;const name=color.trim().toUpperCase();if(/CAMO/.test(name))return 'linear-gradient(135deg,#444d35 0 24%,#a4a183 25% 43%,#252c1c 44% 69%,#777354 70% 100%)';return colors[name]||(/^(#[0-9a-f]{6}|#[0-9a-f]{3})$/i.test(color)?color:'#999999');}
+export function distinctOptions(variants:ShopVariant[],key:'size'|'color'){return [...new Set(variants.map(v=>v[key]))];}
+export function availableVariantStock(stock:number,variantStock:number,productInBag:number,variantInBag:number){return Math.max(0,Math.min(stock-productInBag,variantStock-variantInBag,10-variantInBag));}
+export function matchesVariant(variants:ShopVariant[],size:string,color:string,inStock:boolean){if(!size&&!color&&!inStock)return true;return variants.some(v=>(!size||v.size===size)&&(!color||v.color===color)&&(!inStock||v.stock>0));}

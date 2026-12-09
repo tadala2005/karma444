@@ -1,3 +1,4 @@
+import { allowRequest, requestIp } from "@/lib/limits";
 import { NextRequest,NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { randomBytes } from 'node:crypto';
@@ -8,6 +9,7 @@ import { exchangeGoogle,flowSchema,googleConfig,OAUTH_COOKIE,safeNext,cookieOpti
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export async function GET(req:NextRequest){
+ if(!await allowRequest(requestIp(req),"google-callback",20,15*60*1000))return NextResponse.json({error:"Too many sign-in attempts. Try again later."},{status:429});
  const jar=await cookies();const stored=jar.get(OAUTH_COOKIE)?.value;jar.set(OAUTH_COOKIE,'',{...cookieOptions,maxAge:0});
  let origin=req.nextUrl.origin;
  try{
@@ -24,6 +26,6 @@ export async function GET(req:NextRequest){
    user=await prisma.user.create({data:{email:identity.email,name:identity.name,passwordHash,googleSub:identity.sub,emailVerifiedAt:new Date(),role:'USER'}});
   }
   if(user.role==='ADMIN'||user.email!==identity.email)throw new Error('Google identity unavailable');
-  await issueSession(user.id);return NextResponse.redirect(new URL(safeNext(flow.next),origin),303);
+  await issueSession(user.id,false,user.sessionVersion);return NextResponse.redirect(new URL(safeNext(flow.next),origin),303);
  }catch{return NextResponse.redirect(new URL('/login?google=failed',origin),303);}
 }

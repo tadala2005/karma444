@@ -36,8 +36,8 @@ async function identity(createGuest: boolean, knownUser?: Awaited<ReturnType<typ
 async function loadCatalog(tx: Tx, lines: Line[]) {
  const productIds=[...new Set(lines.filter(x=>x.kind==='PRODUCT').map(x=>x.id))];
  const eventIds=[...new Set(lines.filter(x=>x.kind==='TICKET').map(x=>x.id))];
- const products=productIds.length?await tx.product.findMany({where:{id:{in:productIds}},select:{id:true,name:true,category:true,price:true,stock:true,slug:true,image:true,variants:{where:{active:true},select:{size:true,color:true,stock:true}}}}):[];
- const events=eventIds.length?await tx.event.findMany({where:{id:{in:eventIds}},select:{id:true,title:true,slug:true,image:true,date:true,price:true,remaining:true}}):[];
+ const products=productIds.length?await tx.product.findMany({where:{id:{in:productIds},OR:[{releaseAt:null},{releaseAt:{lte:new Date()}}]},select:{id:true,name:true,category:true,price:true,stock:true,slug:true,image:true,variants:{where:{active:true},select:{size:true,color:true,stock:true,image:true}}}}):[];
+ const events=eventIds.length?await tx.event.findMany({where:{id:{in:eventIds}},select:{id:true,title:true,slug:true,image:true,date:true,price:true,remaining:true,ticketingMode:true}}):[];
  return {products:new Map(products.map(p=>[p.id,p])),events:new Map(events.map(e=>[e.id,e]))};
 }
 function catalogLine(catalog: Awaited<ReturnType<typeof loadCatalog>>, line: Line, checkStock: boolean) {
@@ -47,10 +47,10 @@ function catalogLine(catalog: Awaited<ReturnType<typeof loadCatalog>>, line: Lin
   if(p.variants.length&&!v)return null;
   if(!p.variants.length&&(line.size||line.color||/skull|headwear/i.test(p.name+' '+p.category)))return null;
   if(checkStock&&Math.min(p.stock,v?.stock??p.stock)<line.quantity)return null;
-  return {...line,size:v?.size,color:v?.color,slug:p.slug,title:p.name,image:p.image,unitPrice:p.price};
+  return {...line,size:v?.size,color:v?.color,slug:p.slug,title:p.name,image:v?.image||p.image,unitPrice:p.price};
  }
  if(line.size||line.color)return null;
- const e=catalog.events.get(line.id);if(!e||e.price<=0||e.date<=new Date()||(checkStock&&e.remaining<line.quantity))return null;
+ const e=catalog.events.get(line.id);if(!e||e.ticketingMode!=="KARMA"||e.price<=0||e.date<=new Date()||(checkStock&&e.remaining<line.quantity))return null;
  return {...line,slug:e.slug,title:e.title,image:e.image,unitPrice:e.price};
 }
 export class CartError extends Error {}
@@ -75,7 +75,7 @@ export async function cartOperation(mutation?: Mutation) {
       if(quantity>10)throw new CartError('Maximum 10 units per selection.');
       if(!old&&lines.length>=25)throw new CartError('Your bag is full.');
       const valid=catalogLine(catalog,{...line,quantity},true);if(!valid)throw new CartError('This selection is unavailable or exceeds stock.');
-      const canonical=lineSchema.parse(valid);lines=lines.filter(x=>lineKey(x)!==key);lines.push(canonical);changed=true;
+      const canonical=lineSchema.parse(valid);if(line.kind==='PRODUCT'){const otherUnits=lines.filter(x=>x.kind==='PRODUCT'&&x.id===line.id&&lineKey(x)!==key).reduce((sum,x)=>sum+x.quantity,0);const product=catalog.products.get(line.id);if(!product||otherUnits+quantity>product.stock)throw new CartError('Your combined selections exceed the product stock.');}lines=lines.filter(x=>lineKey(x)!==key);lines.push(canonical);changed=true;
      }
     }
    }

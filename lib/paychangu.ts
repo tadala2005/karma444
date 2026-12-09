@@ -76,7 +76,7 @@ async function apiRequest(
     result = await response.json();
   } catch {
     throw new PaymentError(
-      "Invalid payment provider response."
+      `Invalid payment provider response (HTTP ${response.status}).`
     );
   }
 
@@ -85,7 +85,7 @@ async function apiRequest(
     result?.status !== "success"
   ) {
     throw new PaymentError(
-      "Payment provider request failed."
+      `Payment provider request failed (HTTP ${response.status}).`
     );
   }
 
@@ -243,6 +243,7 @@ export async function verifyProviderPayment(
 
   const expectedMode =
     process.env.PAYCHANGU_MODE;
+  if(expectedMode==="test" && process.env.KARMA_ALLOW_TEST_PAYMENTS!=="true")throw new PaymentError("Sandbox payments are not enabled for this database.");
 
   if (
     expectedMode !== "test" &&
@@ -307,7 +308,7 @@ function isTransactionConflict(
 }
 
 export async function reconcileOrder(
-  reference: string
+  reference: string, review=false
 ) {
   const existing =
     await prisma.order.findUnique({
@@ -325,8 +326,9 @@ export async function reconcileOrder(
     );
   }
 
+  const eligible = review ? ["PENDING","FAILED","PAID_REVIEW"] : ["PENDING","FAILED"];
   if (
-    !["PENDING", "FAILED"].includes(
+    !eligible.includes(
       existing.status
     )
   ) {
@@ -335,6 +337,8 @@ export async function reconcileOrder(
 
   const payment =
     await verifyProviderPayment(reference);
+
+  await prisma.paymentCheck.create({data:{orderId:existing.id,reference:payment.tx_ref,providerStatus:payment.status,amount:Number.isSafeInteger(payment.amount)&&Math.abs(payment.amount)<=2147483647?payment.amount:null,currency:payment.currency,providerReference:payment.reference}});
 
   if (
     payment.tx_ref !==
@@ -431,15 +435,14 @@ export async function reconcileOrder(
             // an already completed order
             // must not deduct stock again.
             if (
-              ![
-                "PENDING",
-                "FAILED"
-              ].includes(current.status)
+              !eligible.includes(current.status)
             ) {
               return current;
             }
 
-            try{await assertAvailable(tx,current.items,current.reference);}catch(e){if(e instanceof ReservationUnavailable)throw new OutOfStock("Stock held by another customer");throw e;}
+            if(current.status==="PAID_REVIEW" && await tx.refundCase.count({where:{orderId:current.id,status:"REQUESTED"}}))return current;
+            try{const available=await assertAvailable(tx,current.items,current.reference);if(review&&current.status==="PAID_REVIEW"&&(available.events.some(e=>e.date<=new Date())||available.products.some(p=>p.releaseAt&&p.releaseAt>new Date())))throw new OutOfStock("Sale no longer open");}catch(e){if(e instanceof ReservationUnavailable)throw new OutOfStock("Stock held by another customer");throw e;}
+            await tx.$queryRaw`SELECT set_config('karma.stock_reason', 'SALE', true)`;
             for (
               const item of current.items
             ) {
@@ -536,7 +539,7 @@ export async function reconcileOrder(
             }
 
             const tickets=await issueTickets(tx,current);
-            await enqueueMail(tx,`receipt-${current.id}`,current.email,"Karma Curated payment confirmed",`Order ${current.reference} — MWK ${current.total}. ${tickets.length?`Your ticket codes (keep private): ${tickets.map(t=>t.code).join(", ")}`:"We will contact you about fulfilment."}`);
+            await enqueueMail(tx,`receipt-${current.id}`,current.email,"Karma Curated payment confirmed",`Order ${current.reference} — MWK ${current.total}.\n${current.items.map(i=>`${i.title} × ${i.quantity}: MWK ${i.subtotal}`).join("\n")}\n${current.discountAmount?`Discount: MWK ${current.discountAmount}.\n`:""}${current.shippingFee!==null?`Delivery included: MWK ${current.shippingFee}.\n`:""}${tickets.length?`Your ${tickets.length} ticket(s) are ready. Open your private order page to view the QR codes.`:"We will contact you about fulfilment."}\nOrder: ${new URL(`/order?ref=${encodeURIComponent(current.reference)}`,process.env.NEXT_PUBLIC_APP_URL!).href}\nGuest access: ${new URL("/order/lookup",process.env.NEXT_PUBLIC_APP_URL!).href}`);
             await clearPurchasedCart(tx,current.cartId,current.cartRevision);
             return tx.order.update({
               where: {
@@ -545,6 +548,7 @@ export async function reconcileOrder(
 
               data: {
                 status: "PAID",
+                paidAt:new Date(),
                 providerRef:
                   payment.reference || null
               }

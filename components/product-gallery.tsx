@@ -15,10 +15,7 @@ export function ProductGallery({
   image,
   gallery = []
 }: Props) {
-  const images = [
-    image,
-    ...gallery.filter(url => url !== image)
-  ];
+  const images = [...new Set([image,...gallery])];
 
   const [current, setCurrent] = useState(0);
 

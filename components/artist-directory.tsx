@@ -1,0 +1,12 @@
+'use client';
+import {useMemo,useState} from 'react';
+import Link from 'next/link';
+import {ArrowUpRight,Search} from 'lucide-react';
+import {KarmaImage} from './karma-image';
+type Artist={id:string;slug:string;name:string;genre:string;city:string;bio:string;image:string;featured:boolean};
+export function ArtistDirectory({artists}:{artists:Artist[]}){
+ const [q,setQ]=useState(''),[genre,setGenre]=useState(''),[city,setCity]=useState(''),[wave,setWave]=useState(false);
+ const genres=[...new Set(artists.flatMap(a=>a.genre.split(/[,/]/).map(x=>x.trim()).filter(Boolean)))].sort();const cities=[...new Set(artists.map(a=>a.city))].sort();
+ const list=useMemo(()=>artists.filter(a=>(!wave||/trap|hip[ -]?hop|rap|new[ -]?wave/i.test(a.genre))&&(!genre||a.genre.split(/[,/]/).some(g=>g.trim()===genre))&&(!city||a.city===city)&&`${a.name} ${a.genre} ${a.city} ${a.bio}`.toLowerCase().includes(q.trim().toLowerCase())),[artists,q,genre,city,wave]);
+ return <><div className="filters"><div className="filter-tabs"><button type="button" className={!wave?'selected':''} aria-pressed={!wave} onClick={()=>setWave(false)}>ALL ARTISTS</button><button type="button" className={wave?'selected':''} aria-pressed={wave} onClick={()=>setWave(true)}>THE NEW WAVE</button></div><label className="search-box"><Search size={17}/><input aria-label="Search artists" value={q} onChange={e=>setQ(e.target.value)} placeholder="FIND AN ARTIST"/></label></div><div className="catalog-filters"><label>GENRE<select value={genre} onChange={e=>setGenre(e.target.value)}><option value="">All genres</option>{genres.map(x=><option key={x}>{x}</option>)}</select></label><label>CITY<select value={city} onChange={e=>setCity(e.target.value)}><option value="">All cities</option>{cities.map(x=><option key={x}>{x}</option>)}</select></label><button type="button" className="btn outline" onClick={()=>{setQ('');setCity('');setGenre('');setWave(false);}}>RESET</button></div><div className="subheading-row"><span>ARTIST DIRECTORY</span><span aria-live="polite">{list.length} PROFILES</span></div><div className="artist-grid expanded">{list.map(a=><Link href={`/artists/${a.slug}`} className="artist-card" key={a.id}><KarmaImage alt={a.name} src={a.image}/><div className="artist-overlay"><span className="artist-number">{a.featured?'KARMA SELECTS / ':''}{a.city.toUpperCase()}</span><div><h3>{a.name}</h3><p>{a.genre}</p></div><ArrowUpRight size={25}/></div></Link>)}</div>{!list.length&&<p className="no-results">No artists match this search.</p>}</>;
+}

@@ -9,6 +9,7 @@ import {
 } from "next/navigation";
 
 import {
+  Search,
   ShoppingBag,
   House,
   Compass,
@@ -131,6 +132,7 @@ export function Header() {
           </nav>
 
           <div className="header-actions">
+            <Link href="/search" aria-label="Search Karma" className="icon-link"><Search size={20}/></Link>
             <Link
               href="/account"
               aria-label="Account"

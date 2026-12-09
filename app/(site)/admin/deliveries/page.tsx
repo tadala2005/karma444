@@ -32,7 +32,7 @@ export const metadata = {
 };
 
 export default async function Page() {
-  const user = await requireAdmin();
+  const user = await requireAdmin("support");
 
   if (!user) {
     redirect(
@@ -49,7 +49,7 @@ export default async function Page() {
       },
 
       include: {
-        items: true
+        items: {select:{id:true,title:true,quantity:true,size:true,color:true,kind:true}}
       },
 
       orderBy: {
@@ -80,7 +80,7 @@ export default async function Page() {
 
       <div className="inline-links">
         <Link
-          href="/admin"
+          href={user.adminPermissions.length?"/admin/operations":"/admin"}
           className="btn dark"
         >
           BACK TO CONTROL ROOM
@@ -189,8 +189,7 @@ export default async function Page() {
                     <br />
 
                     <small>
-                      Delivery not included
-                      in online total
+                      {order.shippingFee===null?"Delivery quoted separately":`Delivery included: ${money(order.shippingFee)}`}
                     </small>
                   </td>
 
@@ -199,7 +198,7 @@ export default async function Page() {
                       id={order.id}
                       status={order.status}
                     />
-                    {confirmedSalesStatuses.some(s=>s===order.status) && order.items.some(i=>i.kind==="PRODUCT") && <details><summary>Delivery details</summary><FulfilmentForm key={order.updatedAt.toISOString()} id={order.id} version={order.updatedAt.toISOString()} courier={order.dispatchCourier} trackingReference={order.trackingReference} deliveryQuote={order.deliveryQuote} note={order.fulfilmentNote}/></details>}
+                    {confirmedSalesStatuses.some(s=>s===order.status) && order.items.some(i=>i.kind==="PRODUCT") && <details><summary>Delivery details</summary><FulfilmentForm key={order.updatedAt.toISOString()} id={order.id} version={order.updatedAt.toISOString()} courier={order.dispatchCourier} trackingReference={order.trackingReference} deliveryQuote={order.deliveryQuote} shippingFee={order.shippingFee} note={order.fulfilmentNote}/></details>}
                   </td>
                 </tr>
               ))}

@@ -108,10 +108,11 @@ function storageConfig() {
 }
 
 export async function POST(request: Request) {
-  const denied = await guardAdminMutation(request);
+  const scope = await requireAdmin("content") ? "content" : "catalog";
+  const denied = await guardAdminMutation(request,scope);
   if (denied) return denied;
 
-  const admin = await requireAdmin();
+  const admin = await requireAdmin(scope);
 
   if (!admin) {
     return errorResponse(

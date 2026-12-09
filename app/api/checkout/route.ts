@@ -1,3 +1,6 @@
+import {promotionDiscount} from "@/lib/promotions";
+import {deliveryFee,parseDeliveryRates} from "@/lib/delivery-pricing";
+import { verifyChallenge } from "@/lib/turnstile";
 import {referralArtist} from "@/lib/creator-referral";
 import {commissionAmount} from "@/lib/creator-core";
 import {assertAvailable,ReservationUnavailable} from "@/lib/reservations";
@@ -121,10 +124,8 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { items, customer, attemptId } =
-      checkoutSchema.parse(
-        await req.json()
-      );
+    const body = await req.json();
+    const { items, customer, attemptId, shippingFee: quotedFee, discountCode, quotedDiscount } = checkoutSchema.parse(body);
 
     const grouped =
       new Map<string, Group>();
@@ -159,23 +160,29 @@ export async function POST(req: Request) {
     }
 
     const reference = `KARMA-${attemptId}`;
-    const requestHash = createHash("sha256").update(JSON.stringify({customer, items: combined})).digest("hex");
+    const requestHash = createHash("sha256").update(JSON.stringify({customer, items: combined,...(discountCode?{discountCode,quotedDiscount}:{})})).digest("hex");
     const [existing,user] = await Promise.all([
-      prisma.order.findUnique({where:{reference},select:{requestHash:true,paymentLink:true,status:true,userId:true,cartId:true,reservationExpiresAt:true}}),
+      prisma.order.findUnique({where:{reference},select:{requestHash:true,paymentLink:true,status:true,userId:true,cartId:true,reservationExpiresAt:true,shippingFee:true}}),
       sessionUser()
     ]);
     if(existing){
       if(existing.requestHash!==requestHash || existing.userId!==(user?.id??null) || (!user && (!existing.cartId || existing.cartId!==(await checkoutCartSnapshot(user)).id))) return fail("Invalid checkout attempt.",409);
+      if(quotedFee!==undefined && quotedFee!==existing.shippingFee && !(quotedFee===0&&existing.shippingFee===null)) return fail("Delivery quote changed. Check your existing order before paying again.",409);
       if(existing.status==="PENDING" && existing.paymentLink && (!existing.reservationExpiresAt || existing.reservationExpiresAt>new Date())) return NextResponse.json({reference,checkoutUrl:existing.paymentLink},{headers:{"Cache-Control":"no-store"}});
       return fail("This payment attempt already exists. Check your order status before paying again.",409);
     }
+    if (!await verifyChallenge(body.turnstileToken, "checkout")) return fail("Security verification failed. Try again.",400);
+    if (combined.reduce((n,line)=>n+line.quantity,0)>20) return fail("Maximum 20 units per checkout.",400);
     const productIds = [...new Set(combined.filter(x=>x.kind==="PRODUCT").map(x=>x.id))];
     const eventIds = [...new Set(combined.filter(x=>x.kind==="TICKET").map(x=>x.id))];
     const [products, events, bag] = await Promise.all([
-      productIds.length ? prisma.product.findMany({where:{id:{in:productIds}},select:{id:true,name:true,category:true,price:true,stock:true,variants:{where:{active:true},select:{id:true,size:true,color:true,stock:true}}}}) : [],
-      eventIds.length ? prisma.event.findMany({where:{id:{in:eventIds}},select:{id:true,title:true,date:true,price:true,remaining:true}}) : [],
+      productIds.length ? prisma.product.findMany({where:{id:{in:productIds},OR:[{releaseAt:null},{releaseAt:{lte:new Date()}}]},select:{id:true,name:true,category:true,price:true,stock:true,variants:{where:{active:true},select:{id:true,size:true,color:true,stock:true}}}}) : [],
+      eventIds.length ? prisma.event.findMany({where:{id:{in:eventIds}},select:{id:true,title:true,date:true,price:true,remaining:true,ticketingMode:true}}) : [],
       checkoutCartSnapshot(user)
     ]);
+    if(!bag.id || !bag.revision) return fail("Refresh your bag before checking out.",409);
+    const checkoutLimits = await Promise.all([allowRequest(bag.id,"checkout-cart",3,15*60*1000),allowRequest(customer.email,"checkout-email",3,15*60*1000),...(user?[allowRequest(user.id,"checkout-user",3,15*60*1000)]:[])]);
+    if(checkoutLimits.some(ok=>!ok)) return fail("Too many checkout attempts. Check existing orders or try again later.",429);
     const productMap = new Map(products.map(p=>[p.id,p]));
     const eventMap = new Map(events.map(e=>[e.id,e]));
     const lineItems: OrderLine[] = [];
@@ -310,7 +317,7 @@ export async function POST(req: Request) {
 
         const event = eventMap.get(item.id);
 
-        if (!event) {
+        if (!event || event.ticketingMode!=="KARMA") {
           return fail(
             "Event not found.",
             400
@@ -400,12 +407,18 @@ export async function POST(req: Request) {
       }
     }
 
-    const total = lineItems.reduce(
+    const physical = lineItems.some(line=>line.kind==="PRODUCT");
+    const shippingFee=deliveryFee(parseDeliveryRates(process.env.KARMA_DELIVERY_RATES),customer.deliveryMethod,customer.city,physical);
+    if((quotedFee??null)!==shippingFee && !(quotedFee===undefined&&shippingFee===0))return fail("Delivery price changed. Refresh checkout to review the total.",409);
+    const subtotal = lineItems.reduce(
       (sum, line) =>
         sum + line.subtotal,
       0
     );
 
+    const discountAmount=discountCode?promotionDiscount(await prisma.promotion.findUnique({where:{code:discountCode}}),lineItems):0;
+    if(discountCode&&(!discountAmount||discountAmount!==quotedDiscount))return fail("Promotion changed or is not eligible. Refresh the discount quote.",409);
+    const total=(shippingFee??0)+subtotal-discountAmount;
     if (
       !Number.isSafeInteger(total) ||
       total <= 0 ||
@@ -417,9 +430,6 @@ export async function POST(req: Request) {
       );
     }
 
-    const physical = lineItems.some(
-      line => line.kind === "PRODUCT"
-    );
 
     const sameBag=bag.items.length===combined.length && combined.every(line=>bag.items.some(item=>lineKey(item)===lineKey(line)&&item.quantity===line.quantity));
 
@@ -430,15 +440,19 @@ export async function POST(req: Request) {
     const referredBy = await referralArtist();
     const order =
       await prisma.$transaction(async tx=>{
-        const active=await tx.order.findFirst({where:{cartId:bag.id,status:"PENDING",reservationExpiresAt:{gt:new Date()}},select:{id:true}});
-        if(active)throw new ReservationUnavailable("An active payment attempt exists");
+        const active=await tx.order.findFirst({where:{OR:[{cartId:bag.id},{email:customer.email},...(user?[{userId:user.id}]:[])],status:"PENDING",reservationExpiresAt:{gt:new Date()}},select:{id:true}});
+        if(active)throw new ReservationUnavailable("An active payment attempt exists. Check your existing order before paying again.");
         const catalogue = await assertAvailable(tx,lineItems,undefined,true);
+        if(discountCode&&promotionDiscount(await tx.promotion.findUnique({where:{code:discountCode}}),lineItems)!==discountAmount)throw new ReservationUnavailable("Promotion changed");
         // Historical attribution is server-derived, captured with the stock check.
         const attributed = lineItems.map(line => {
           const record = (line.kind === "PRODUCT" ? catalogue.products : catalogue.events).find(x => x.id === line.catalogId);
-          if (!record?.creatorId || !record.creator) return line;
+          const product= catalogue.products.find(x=>x.id===line.catalogId);
+          const costPriceSnapshot=line.kind==='PRODUCT'?(line.variantId?product?.variants.find(v=>v.id===line.variantId)?.costPrice??product?.costPrice??null:product?.costPrice??null):null;
+          const snapshot={...line,costPriceSnapshot};
+          if (!record?.creatorId || !record.creator) return snapshot;
           const rate = record.commissionBps;
-          return {...line, creatorId:record.creatorId, creatorNameSnapshot:record.creator.name,
+          return {...snapshot, creatorId:record.creatorId, creatorNameSnapshot:record.creator.name,
             commissionBpsSnapshot:rate, commissionAmountSnapshot:rate === null ? null : commissionAmount(line.subtotal, rate)};
         });
         const referral = referredBy ? await tx.artist.findUnique({where:{id:referredBy},select:{id:true}}) : null;
@@ -486,6 +500,8 @@ export async function POST(req: Request) {
               : false,
 
           total,
+          discountAmount,discountCode,
+          shippingFee,
 
           items: {
             create: attributed
@@ -565,7 +581,7 @@ export async function POST(req: Request) {
     );
 
   } catch (caught) {
-    if(caught instanceof ReservationUnavailable)return fail("Some items are temporarily unavailable. Refresh your bag.",409);
+    if(caught instanceof ReservationUnavailable)return fail(caught.message.startsWith("An active payment")?caught.message:"Some items are temporarily unavailable. Refresh your bag.",409);
     if(typeof caught==="object"&&caught!==null&&"code" in caught&&caught.code==="P2034")return fail("Stock changed. Retry checkout.",409);
     if (
       caught instanceof Error &&

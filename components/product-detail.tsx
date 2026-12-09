@@ -1,0 +1,11 @@
+'use client';
+import {useState} from 'react';
+import Link from 'next/link';
+import {PackageCheck,ShieldCheck} from 'lucide-react';
+import {money} from '@/lib/format';
+import type {ShopVariant} from '@/lib/variant-choice';
+import {ProductGallery} from './product-gallery';
+import {AddToCart} from './cart-buttons';
+import {ShareWhatsApp} from './share-whatsapp';
+type Item={id:string;slug:string;name:string;image:string;gallery:string[];description:string;category:string;price:number;stock:number;variants:ShopVariant[];sizeGuide:string;material:string;care:string};
+export function ProductDetail({item,creator}:{item:Item;creator:{name:string;slug:string}|null}){const [variant,setVariant]=useState<ShopVariant|undefined>();const mainImage=variant?.image||item.image;return <section className="product-detail"><div><ProductGallery key={mainImage} name={variant?.image?`${item.name} — ${variant.size} / ${variant.color}`:item.name} image={mainImage} gallery={[item.image,...item.gallery]}/><p className="subtle" aria-live="polite">{variant?.image?`Showing selected variant: ${variant.size} / ${variant.color}`:variant?'Showing general product photos; no dedicated photo for this selection.':'Select your exact size and colour to see its photo when available.'}</p></div><div className="product-info"><p className="eyebrow">KARMA CURATED / {item.category.toUpperCase()}</p><h1>{item.name}</h1><h2>{money(item.price)}</h2>{creator&&<p><Link className="creator-link" href={`/artists/${creator.slug}`}>FROM {creator.name.toUpperCase()} ↗</Link></p>}<p className="product-description">{item.description}</p><div className="product-divider"/><AddToCart item={item} variants={item.variants} onVariantChange={setVariant}/><ShareWhatsApp path={`/shop/${item.slug}`} title={item.name}/><div className="product-specs">{([['Size & fit',item.sizeGuide],['Material',item.material],['Care instructions',item.care]] as const).filter(([,v])=>v).map(([label,v])=><details key={label}><summary>{label}</summary><p>{v}</p></details>)}</div><div className="product-benefits"><p><PackageCheck size={20}/>Delivery or collection options shown at checkout</p><p><ShieldCheck size={20}/>Secure payment via PayChangu when available</p></div></div></section>;}

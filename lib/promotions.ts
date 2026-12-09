@@ -1,0 +1,3 @@
+export type Promo={percent:number;minSubtotal:number;active:boolean;startsAt:Date;endsAt:Date|null;bundleProductIds:string[]};
+export type PromoLine={kind:string;catalogId:string;subtotal:number};
+export function promotionDiscount(p:Promo|null,lines:PromoLine[],now=new Date()){if(!p||!p.active||p.startsAt>now||(p.endsAt&&p.endsAt<=now)||p.percent<1||p.percent>90)return 0;const merchandise=lines.filter(x=>x.kind==='PRODUCT');const ids=new Set(merchandise.map(x=>x.catalogId));if(p.bundleProductIds.some(id=>!ids.has(id)))return 0;const eligible=merchandise.filter(x=>!p.bundleProductIds.length||p.bundleProductIds.includes(x.catalogId)).reduce((n,x)=>n+x.subtotal,0);return eligible>=p.minSubtotal?Math.floor(eligible*p.percent/100):0;}

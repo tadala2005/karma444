@@ -30,6 +30,7 @@ export default async function Page() {
         mode="login"
         cover={visuals.authHero}
       />
+      <div className="main-container"><a href="/recover">Forgot your password?</a></div>
     </Suspense>
   );
 }

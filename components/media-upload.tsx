@@ -1,6 +1,7 @@
 
 "use client";
 
+import {compressImage} from "@/lib/compress-image";
 import { useState } from "react";
 import type { ChangeEvent } from "react";
 
@@ -65,7 +66,8 @@ export function MediaUpload({
     try {
       const formData = new FormData();
 
-      formData.append("file", file);
+      const optimized=await compressImage(file).catch(()=>file);
+      formData.append("file", optimized);
 
       const response = await fetch(
         "/api/admin/upload",

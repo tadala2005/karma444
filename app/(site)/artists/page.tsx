@@ -1,3 +1,4 @@
+import {ArtistDirectory} from "@/components/artist-directory";
 
 import {KarmaImage} from "@/components/karma-image";
 
@@ -49,46 +50,7 @@ export default async function Page() {
       </section>
 
       <section className="main-container section-block">
-        <div className="subheading-row">
-          <span>ARTIST DIRECTORY</span>
-          <span>
-            {String(data.length).padStart(2, "0")}
-            {" "}
-            PROFILES
-          </span>
-        </div>
-
-        <div className="artist-grid expanded">
-          {data.map((artist, index) => (
-            <Link
-              href={`/artists/${artist.slug}`}
-              className="artist-card"
-              key={artist.slug}
-            >
-              <KarmaImage
-                alt={artist.name}
-                src={artist.image}
-              />
-
-              <div className="artist-overlay">
-                <span className="artist-number">
-                  {String(index + 1).padStart(2, "0")}
-                  {" / "}
-                  {artist.city.toUpperCase()}
-                </span>
-
-                <div>
-                  <h3>{artist.name}</h3>
-                  <p>
-                    {artist.genre.toUpperCase()}
-                  </p>
-                </div>
-
-                <ArrowUpRight size={25} />
-              </div>
-            </Link>
-          ))}
-        </div>
+        <ArtistDirectory artists={data.map(({id,slug,name,genre,city,bio,image,featured})=>({id,slug,name,genre,city,bio,image,featured}))}/>
       </section>
     </main>
   );

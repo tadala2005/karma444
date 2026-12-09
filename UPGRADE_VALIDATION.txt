@@ -1,0 +1,153 @@
+Baseline: 4502247
+Offline syntax check: 147 TS/TSX files, 0 syntax errors (global TypeScript transpileModule; NOT full typechecking).
+Dependency install: npm ci failed with npm registry DNS EAI_AGAIN. Full build, Prisma validation/generation, audit and Zod-dependent delivery tests not run.
+Selected pure/module tests below use global TypeScript transpile hook, not project tsx runtime.
+
+TAP version 13
+# Subtest: whole MWK commission is rounded deterministically
+ok 1 - whole MWK commission is rounded deterministically
+  ---
+  duration_ms: 0.881059
+  type: 'test'
+  ...
+# Subtest: invalid commission terms rejected
+ok 2 - invalid commission terms rejected
+  ---
+  duration_ms: 0.330377
+  type: 'test'
+  ...
+# Subtest: unverified or refunded sales excluded
+ok 3 - unverified or refunded sales excluded
+  ---
+  duration_ms: 0.146236
+  type: 'test'
+  ...
+# Subtest: commercial CSV escapes quotes and spreadsheet formula text
+ok 4 - commercial CSV escapes quotes and spreadsheet formula text
+  ---
+  duration_ms: 0.299391
+  type: 'test'
+  ...
+# Subtest: Accepts valid webhook HMAC-SHA256
+ok 5 - Accepts valid webhook HMAC-SHA256
+  ---
+  duration_ms: 2.195817
+  type: 'test'
+  ...
+# Subtest: Rejects missing webhook secret
+ok 6 - Rejects missing webhook secret
+  ---
+  duration_ms: 0.147888
+  type: 'test'
+  ...
+# Subtest: Requires exact reference, amount and currency
+ok 7 - Requires exact reference, amount and currency
+  ---
+  duration_ms: 0.269307
+  type: 'test'
+  ...
+# Subtest: Payment statuses cannot be confused
+ok 8 - Payment statuses cannot be confused
+  ---
+  duration_ms: 0.233114
+  type: 'test'
+  ...
+# Subtest: Rejects zero, negative, fractional and unsafe payment totals
+ok 9 - Rejects zero, negative, fractional and unsafe payment totals
+  ---
+  duration_ms: 0.198703
+  type: 'test'
+  ...
+# Subtest: Delivery rates are exact city/courier matches, never inferred
+ok 10 - Delivery rates are exact city/courier matches, never inferred
+  ---
+  duration_ms: 0.938193
+  type: 'test'
+  ...
+# Subtest: Pickup and ticket-only orders have zero online delivery
+ok 11 - Pickup and ticket-only orders have zero online delivery
+  ---
+  duration_ms: 0.1898
+  type: 'test'
+  ...
+# Subtest: Invalid, duplicate, negative and fractional delivery rates fail safely
+ok 12 - Invalid, duplicate, negative and fractional delivery rates fail safely
+  ---
+  duration_ms: 1.006223
+  type: 'test'
+  ...
+# Subtest: External event links require HTTPS and cannot include credentials
+ok 13 - External event links require HTTPS and cannot include credentials
+  ---
+  duration_ms: 0.384597
+  type: 'test'
+  ...
+# Subtest: Sandbox checkout requires explicit opt-in
+ok 14 - Sandbox checkout requires explicit opt-in
+  ---
+  duration_ms: 0.479637
+  type: 'test'
+  ...
+# Subtest: Checkout challenge verifies action and hostname
+ok 15 - Checkout challenge verifies action and hostname
+  ---
+  duration_ms: 25.779085
+  type: 'test'
+  ...
+# Subtest: allows local redirects
+ok 16 - allows local redirects
+  ---
+  duration_ms: 2.1509
+  type: 'test'
+  ...
+# Subtest: rejects external and normalized network-path redirects
+ok 17 - rejects external and normalized network-path redirects
+  ---
+  duration_ms: 0.164453
+  type: 'test'
+  ...
+# Subtest: held inventory prevents overselling variants
+ok 18 - held inventory prevents overselling variants
+  ---
+  duration_ms: 2.091153
+  type: 'test'
+  ...
+# Subtest: total product and event capacity are bounded
+ok 19 - total product and event capacity are bounded
+  ---
+  duration_ms: 0.398047
+  type: 'test'
+  ...
+# Subtest: checkout detects changed price
+ok 20 - checkout detects changed price
+  ---
+  duration_ms: 0.339841
+  type: 'test'
+  ...
+# Subtest: RFC 6238 six-digit truncation and base32
+ok 21 - RFC 6238 six-digit truncation and base32
+  ---
+  duration_ms: 1.476176
+  type: 'test'
+  ...
+# Subtest: origin requires exact configured origin
+ok 22 - origin requires exact configured origin
+  ---
+  duration_ms: 13.746577
+  type: 'test'
+  ...
+# Subtest: Redis limiter denies outage, accepts only explicit success
+ok 23 - Redis limiter denies outage, accepts only explicit success
+  ---
+  duration_ms: 3.071678
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 798.712935

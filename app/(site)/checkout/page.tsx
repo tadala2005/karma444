@@ -1,3 +1,4 @@
+import {parseDeliveryRates} from "@/lib/delivery-pricing";
 import { CheckoutForm } from "@/components/checkout-form";
 import { paymentMode } from "@/lib/commerce";
 
@@ -9,6 +10,6 @@ export const metadata = {
 
 export default function Page() {
   return (
-    <CheckoutForm mode={paymentMode()} />
+    <CheckoutForm mode={paymentMode()} deliveryRates={parseDeliveryRates(process.env.KARMA_DELIVERY_RATES)} />
   );
 }

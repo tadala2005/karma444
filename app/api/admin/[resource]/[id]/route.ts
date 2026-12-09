@@ -60,6 +60,11 @@ async function edit(
           throw new Error("NOT_FOUND");
         }
 
+        // Preserve the identity and stock of variants held by pending orders.
+        const held = await tx.orderItem.findMany({where:{catalogId:id,kind:"PRODUCT",order:{status:"PENDING",reservationExpiresAt:{gt:new Date()}}},select:{variantId:true,quantity:true}});
+        if(held.reduce((sum,line)=>sum+line.quantity,0)>(variants.length?variantStock(variants):values.stock))throw new Error("STOCK_HELD");
+        for(const existing of product.variants){const count=held.filter(line=>line.variantId===existing.id).reduce((sum,line)=>sum+line.quantity,0);const next=variants.find(v=>normalizedVariantKey(v.size,v.color)===normalizedVariantKey(existing.size,existing.color));if(count&&(!next||next.stock<count))throw new Error("STOCK_HELD");}
+        if(held.some(line=>!line.variantId)&&variants.length)throw new Error("STOCK_HELD");
         const incoming = new Set(
           variants.map(v =>
             normalizedVariantKey(v.size, v.color)
@@ -102,6 +107,8 @@ async function edit(
                 size: variant.size,
                 color: variant.color,
                 stock: variant.stock,
+                image: variant.image,
+                swatch: variant.swatch,
                 active: true
               }
             });
@@ -134,28 +141,17 @@ async function edit(
     case "events": {
       const value = eventSchema.parse(data);
 
-      const event = await prisma.event.findUnique({
-        where: { id }
-      });
-
-      if (!event) {
-        throw new Error("NOT_FOUND");
-      }
-
-      const sold = event.capacity - event.remaining;
-
-      if (value.capacity < sold) {
-        throw new Error("CAPACITY");
-      }
-
-      return prisma.event.update({
-        where: { id },
-        data: {
-          ...value,
-          date: new Date(value.date),
-          remaining: value.capacity - sold
+      return prisma.$transaction(async tx=>{
+        const event=await tx.event.findUnique({where:{id}});if(!event)throw new Error("NOT_FOUND");
+        const sold=event.capacity-event.remaining;if(value.capacity<sold)throw new Error("CAPACITY");
+        const activeHolds=await tx.orderItem.aggregate({where:{catalogId:id,kind:"TICKET",order:{status:"PENDING",reservationExpiresAt:{gt:new Date()}}},_sum:{quantity:true}});
+        if(value.capacity<sold+(activeHolds._sum.quantity||0))throw new Error("CAPACITY");
+        if(value.ticketingMode!==event.ticketingMode){
+          const [orders,rsvps,requests]=await Promise.all([tx.orderItem.count({where:{kind:"TICKET",catalogId:id}}),tx.rsvp.count({where:{eventId:id}}),tx.rsvpRequest.count({where:{eventId:id}})]);
+          if(orders||rsvps||requests)throw new Error("EVENT_MODE_LOCKED");
         }
-      });
+        return tx.event.update({where:{id},data:{...value,date:new Date(value.date),remaining:value.capacity-sold}});
+      },{isolationLevel:"Serializable"});
     }
 
     default:
@@ -167,10 +163,11 @@ export async function PATCH(
   req: Request,
   { params }: Context
 ) {
-  const denied = await guardAdminMutation(req);
+  const scope = (await params).resource === "products" ? "catalog" : "content";
+  const denied = await guardAdminMutation(req,scope);
   if (denied) return denied;
 
-  if (!(await requireAdmin())) {
+  if (!(await requireAdmin(scope))) {
     return NextResponse.json(
       { error: "Forbidden" },
       { status: 403 }
@@ -192,7 +189,7 @@ export async function PATCH(
 
   } catch (error: any) {
     const message =
-      error?.message === "CAPACITY"
+      error?.message === "STOCK_HELD" ? "Stock is reserved by an active checkout. Keep the reserved quantities and combinations until the attempt is resolved." : error?.message === "EVENT_MODE_LOCKED" ? "Cannot change the sales mode after orders or RSVPs exist." : error?.message === "CAPACITY"
         ? "Capacity cannot be lower than tickets already committed"
         : error?.name === "ZodError"
           ? errorMessage(error)
@@ -213,10 +210,11 @@ export async function DELETE(
   _req: Request,
   { params }: Context
 ) {
-  const denied = await guardAdminMutation(_req);
+  const scope = (await params).resource === "products" ? "catalog" : "content";
+  const denied = await guardAdminMutation(_req,scope);
   if (denied) return denied;
 
-  if (!(await requireAdmin())) {
+  if (!(await requireAdmin(scope))) {
     return NextResponse.json(
       { error: "Forbidden" },
       { status: 403 }

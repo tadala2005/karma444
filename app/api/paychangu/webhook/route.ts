@@ -1,3 +1,4 @@
+import { dispatchMail } from "@/lib/mail-after";
 import {
   NextResponse
 } from "next/server";
@@ -87,7 +88,8 @@ export async function POST(req: Request) {
     // The signed webhook is only
     // a notification. Actual payment
     // is verified with PayChangu.
-    await reconcileOrder(reference);
+    const order=await reconcileOrder(reference);
+    if(order.status==="PAID")dispatchMail(`receipt-${order.id}`);
 
     return NextResponse.json({
       ok: true

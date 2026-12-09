@@ -1,0 +1,233 @@
+KARMA CURATED V1.4 — ACTUAL VALIDATION
+Source: Karma_Curated_V1_3_Artists_and_Shop (1)(1).zip
+
+PASS — all 169 TypeScript/TSX source files transpiled using the locally installed TypeScript compiler, 0 syntax diagnostics. This does not perform semantic typechecking.
+PASS — 35 dependency-free Node tests, including 5 new promotion/permissions tests. Full output below.
+BLOCKED — npm ci: registry DNS EAI_AGAIN; npm exited 1 (Exit handler never called). No external package installation succeeded.
+BLOCKED — two test files require zod (delivery.test.ts and artists-shop-schema.test.ts). An initial attempt to load delivery.test.js failed with MODULE_NOT_FOUND; both files were excluded from the successful offline test run.
+NOT VERIFIED — npm audit online. Offline audit returned zero advisories but had no current registry advisory data; this result is not a security clearance. Dependency graph unchanged.
+NOT RUN — Prisma validate/generate, real PostgreSQL migration, semantic TypeScript check, full Next.js build, browser tests, database integration tests, PayChangu sandbox/live payment or refund, email delivery, deployed app performance/accessibility measurements.
+ADDED — CI workflows for database and browser tests; original CI remains. Added test cases are not all executed here.
+No live data was accessed or changed. Release candidate only, not production-certified.
+
+Transpiled 169 TS/TSX files; 0 syntax diagnostics (not a type check).
+TAP version 13
+# Subtest: size and colour filters must match the same variant
+ok 1 - size and colour filters must match the same variant
+  ---
+  duration_ms: 0.793894
+  type: 'test'
+  ...
+# Subtest: availability accounts for aggregate product and specific variant cart quantities
+ok 2 - availability accounts for aggregate product and specific variant cart quantities
+  ---
+  duration_ms: 0.130767
+  type: 'test'
+  ...
+# Subtest: exact distinct option names and safe colour swatches
+ok 3 - exact distinct option names and safe colour swatches
+  ---
+  duration_ms: 0.648085
+  type: 'test'
+  ...
+# Subtest: legacy artist profiles use safe empty defaults
+ok 4 - legacy artist profiles use safe empty defaults
+  ---
+  duration_ms: 0.278669
+  type: 'test'
+  ...
+# Subtest: artist platform links reject unsafe origins and credentials
+ok 5 - artist platform links reject unsafe origins and credentials
+  ---
+  duration_ms: 0.246051
+  type: 'test'
+  ...
+# Subtest: YouTube embeds accept only validated video IDs on official hosts
+ok 6 - YouTube embeds accept only validated video IDs on official hosts
+  ---
+  duration_ms: 1.074396
+  type: 'test'
+  ...
+# Subtest: artist releases retain artwork and legitimate music links, reject malformed links
+ok 7 - artist releases retain artwork and legitimate music links, reject malformed links
+  ---
+  duration_ms: 0.339301
+  type: 'test'
+  ...
+# Subtest: whole MWK commission is rounded deterministically
+ok 8 - whole MWK commission is rounded deterministically
+  ---
+  duration_ms: 0.799212
+  type: 'test'
+  ...
+# Subtest: invalid commission terms rejected
+ok 9 - invalid commission terms rejected
+  ---
+  duration_ms: 0.374413
+  type: 'test'
+  ...
+# Subtest: unverified or refunded sales excluded
+ok 10 - unverified or refunded sales excluded
+  ---
+  duration_ms: 0.117116
+  type: 'test'
+  ...
+# Subtest: commercial CSV escapes quotes and spreadsheet formula text
+ok 11 - commercial CSV escapes quotes and spreadsheet formula text
+  ---
+  duration_ms: 0.209425
+  type: 'test'
+  ...
+# Subtest: Accepts valid webhook HMAC-SHA256
+ok 12 - Accepts valid webhook HMAC-SHA256
+  ---
+  duration_ms: 1.404012
+  type: 'test'
+  ...
+# Subtest: Rejects missing webhook secret
+ok 13 - Rejects missing webhook secret
+  ---
+  duration_ms: 0.108133
+  type: 'test'
+  ...
+# Subtest: Requires exact reference, amount and currency
+ok 14 - Requires exact reference, amount and currency
+  ---
+  duration_ms: 0.180882
+  type: 'test'
+  ...
+# Subtest: Payment statuses cannot be confused
+ok 15 - Payment statuses cannot be confused
+  ---
+  duration_ms: 0.120331
+  type: 'test'
+  ...
+# Subtest: Rejects zero, negative, fractional and unsafe payment totals
+ok 16 - Rejects zero, negative, fractional and unsafe payment totals
+  ---
+  duration_ms: 0.123946
+  type: 'test'
+  ...
+# Subtest: Delivery rates are exact city/courier matches, never inferred
+ok 17 - Delivery rates are exact city/courier matches, never inferred
+  ---
+  duration_ms: 0.657268
+  type: 'test'
+  ...
+# Subtest: Pickup and ticket-only orders have zero online delivery
+ok 18 - Pickup and ticket-only orders have zero online delivery
+  ---
+  duration_ms: 0.138869
+  type: 'test'
+  ...
+# Subtest: Invalid, duplicate, negative and fractional delivery rates fail safely
+ok 19 - Invalid, duplicate, negative and fractional delivery rates fail safely
+  ---
+  duration_ms: 0.621474
+  type: 'test'
+  ...
+# Subtest: External event links require HTTPS and cannot include credentials
+ok 20 - External event links require HTTPS and cannot include credentials
+  ---
+  duration_ms: 0.266701
+  type: 'test'
+  ...
+# Subtest: Sandbox checkout requires explicit opt-in
+ok 21 - Sandbox checkout requires explicit opt-in
+  ---
+  duration_ms: 0.430627
+  type: 'test'
+  ...
+# Subtest: Checkout challenge verifies action and hostname
+ok 22 - Checkout challenge verifies action and hostname
+  ---
+  duration_ms: 21.024232
+  type: 'test'
+  ...
+# Subtest: allows local redirects
+ok 23 - allows local redirects
+  ---
+  duration_ms: 0.924921
+  type: 'test'
+  ...
+# Subtest: rejects external and normalized network-path redirects
+ok 24 - rejects external and normalized network-path redirects
+  ---
+  duration_ms: 0.160692
+  type: 'test'
+  ...
+# Subtest: held inventory prevents overselling variants
+ok 25 - held inventory prevents overselling variants
+  ---
+  duration_ms: 1.427907
+  type: 'test'
+  ...
+# Subtest: total product and event capacity are bounded
+ok 26 - total product and event capacity are bounded
+  ---
+  duration_ms: 0.350517
+  type: 'test'
+  ...
+# Subtest: checkout detects changed price
+ok 27 - checkout detects changed price
+  ---
+  duration_ms: 0.181002
+  type: 'test'
+  ...
+# Subtest: RFC 6238 six-digit truncation and base32
+ok 28 - RFC 6238 six-digit truncation and base32
+  ---
+  duration_ms: 2.604428
+  type: 'test'
+  ...
+# Subtest: origin requires exact configured origin
+ok 29 - origin requires exact configured origin
+  ---
+  duration_ms: 15.038479
+  type: 'test'
+  ...
+# Subtest: Redis limiter denies outage, accepts only explicit success
+ok 30 - Redis limiter denies outage, accepts only explicit success
+  ---
+  duration_ms: 3.376178
+  type: 'test'
+  ...
+# Subtest: promotion excludes tickets and rounds in integer MWK
+ok 31 - promotion excludes tickets and rounds in integer MWK
+  ---
+  duration_ms: 0.773504
+  type: 'test'
+  ...
+# Subtest: expired, disabled or future codes give no discount
+ok 32 - expired, disabled or future codes give no discount
+  ---
+  duration_ms: 0.11962
+  type: 'test'
+  ...
+# Subtest: bundles require all products and discount only included products
+ok 33 - bundles require all products and discount only included products
+  ---
+  duration_ms: 0.155384
+  type: 'test'
+  ...
+# Subtest: minimum subtotal and invalid percent are enforced
+ok 34 - minimum subtotal and invalid percent are enforced
+  ---
+  duration_ms: 0.104066
+  type: 'test'
+  ...
+# Subtest: restricted staff cannot access legacy full admin or other departments
+ok 35 - restricted staff cannot access legacy full admin or other departments
+  ---
+  duration_ms: 0.151628
+  type: 'test'
+  ...
+1..35
+# tests 35
+# suites 0
+# pass 35
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 170.509929

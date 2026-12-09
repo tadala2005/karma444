@@ -10,5 +10,6 @@ export async function creatorSales(ids:string[]){
 
 export async function referralSales(ids:string[]){
  if(!ids.length)return [];
- return prisma.order.groupBy({by:["referralArtistId"],where:{referralArtistId:{in:ids},status:{in:[...confirmedSalesStatuses]}},_count:{_all:true},_sum:{total:true}});
+ const rows=await prisma.order.groupBy({by:["referralArtistId"],where:{referralArtistId:{in:ids},status:{in:[...confirmedSalesStatuses]}},_count:{_all:true},_sum:{total:true,shippingFee:true}});
+ return rows.map(row=>({...row,_sum:{total:(row._sum.total||0)-(row._sum.shippingFee||0)}}));
 }

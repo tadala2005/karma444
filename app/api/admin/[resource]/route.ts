@@ -29,10 +29,11 @@ export async function POST(
   req: Request,
   { params }: Context
 ) {
-  const denied = await guardAdminMutation(req);
+  const scope = (await params).resource === "products" ? "catalog" : "content";
+  const denied = await guardAdminMutation(req,scope);
   if (denied) return denied;
 
-  if (!(await requireAdmin())) {
+  if (!(await requireAdmin(scope))) {
     return NextResponse.json(
       { error: "Forbidden" },
       { status: 403 }

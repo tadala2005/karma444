@@ -1,4 +1,5 @@
 
+import {colorSwatch,type ShopVariant} from "@/lib/variant-choice";
 import {KarmaImage} from "@/components/karma-image";
 
 import Link from "next/link";
@@ -97,8 +98,10 @@ export function ProductCard({
     price: number;
     stock: number;
     category: string;
+    variants?: ShopVariant[];
   };
 }) {
+  const hasStock=product.stock>0&&(!product.variants?.length||product.variants.some(v=>v.stock>0))&&!(product.variants?.length===0&&/skull|headwear/i.test(product.name+" "+product.category));
   return (
     <Link
       href={`/shop/${product.slug}`}
@@ -111,7 +114,7 @@ export function ProductCard({
         />
 
         <span className="product-tag">
-          {product.stock > 0
+          {hasStock
             ? "KARMA CURATED"
             : "SOLD OUT"}
         </span>
@@ -124,9 +127,8 @@ export function ProductCard({
 
         <h3>{product.name}</h3>
 
-        <span>
-          {money(product.price)}
-        </span>
+        <span>{money(product.price)}</span>
+        {!!product.variants?.length&&<div className="card-variant-preview"><div className="card-swatches">{[...new Set(product.variants.map(v=>v.color))].slice(0,6).map(color=><span key={color} title={color} aria-label={color} style={{background:colorSwatch(color,product.variants?.find(v=>v.color===color&&v.swatch)?.swatch)}}/>)}</div><small>{[...new Set(product.variants.map(v=>v.color))].length} colours · {[...new Set(product.variants.map(v=>v.size))].length} sizes</small></div>}
       </div>
     </Link>
   );
@@ -143,6 +145,7 @@ export function EventCard({
     city: string;
     venue: string;
     price: number;
+    ticketingMode?:string;
   };
 }) {
   return (
@@ -181,9 +184,7 @@ export function EventCard({
           <small>{event.venue}</small>
 
           <strong>
-            {event.price === 0
-              ? "FREE RSVP"
-              : money(event.price)}
+            {event.ticketingMode==="EDITORIAL"?"EVENT INFO":event.ticketingMode==="EXTERNAL"?"OFFICIAL TICKETS":event.price===0?"FREE RSVP":money(event.price)}
           </strong>
         </div>
 

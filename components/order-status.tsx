@@ -36,6 +36,8 @@ type Order = {
   deliveryMethod: string;
   deliveryOther?: string | null;
   deliveryQuotedSeparately: boolean;
+  shippingFee?: number|null;
+  discountAmount?:number;refundStatus?:string|null;
   fulfilment?: {courier:string|null;trackingReference:string|null;deliveryQuote:number|null;note:string|null;updatedAt:string|null}|null;
 
   items: {
@@ -284,8 +286,10 @@ export function OrderStatus({
               </div>
             ))}
 
+            {order.physical && order.shippingFee!=null && <div className="summary-row"><span>Delivery included</span><b>{money(order.shippingFee)}</b></div>}
+            {!!order.discountAmount&&<div className="summary-row"><span>Promotion discount</span><b>−{money(order.discountAmount)}</b></div>}
             <div className="summary-total">
-              <span>ITEMS TOTAL</span>
+              <span>TOTAL PAID / PAYABLE</span>
 
               <b>{money(order.total)}</b>
             </div>
@@ -324,11 +328,12 @@ export function OrderStatus({
               </>
             )}
 
+            {order.refundStatus&&<p role="status">Return / refund case: {order.refundStatus}</p>}
             {order.physical && order.fulfilment && <section className="fulfilment-status" aria-label="Delivery tracking">
               <h3>DELIVERY & COLLECTION</h3>
               {order.fulfilment.courier && <p>Assigned courier: <strong>{order.fulfilment.courier}</strong></p>}
               {order.fulfilment.trackingReference && <p>Tracking reference: <strong>{order.fulfilment.trackingReference}</strong></p>}
-              {order.fulfilment.deliveryQuote !== null && <p>Separate delivery quote: <strong>{money(order.fulfilment.deliveryQuote)}</strong>. Not included in the online payment.</p>}
+              {order.deliveryQuotedSeparately && order.fulfilment.deliveryQuote !== null && <p>Separate delivery quote: <strong>{money(order.fulfilment.deliveryQuote)}</strong>. Not included in the online payment.</p>}
               {order.fulfilment.note && <p>{order.fulfilment.note}</p>}
               {order.fulfilment.updatedAt ? <small>Updated {new Date(order.fulfilment.updatedAt).toLocaleDateString("en-GB",{timeZone:"Africa/Blantyre"})}</small> : <p>Awaiting fulfilment details from Karma.</p>}
             </section>}

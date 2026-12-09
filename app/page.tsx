@@ -39,7 +39,7 @@ export default async function Home() {
     artists(),
     articles(),
     events(),
-    products(),
+    products(1,12),
     getAppearance()
   ]);
 

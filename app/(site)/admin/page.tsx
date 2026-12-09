@@ -153,6 +153,7 @@ export default async function Page() {
 
   return (
     <main className="main-container page-pad admin-page">
+<Link className="btn dark" href="/admin/operations">V1.4 BUSINESS OPERATIONS</Link>
 <Link href="/admin/check-in" className="btn orange">DOOR CHECK-IN</Link>
 <Link href="/admin/reports" className="btn outline">COMMERCIAL REPORTS</Link>
 <Link href="/admin/creators" className="btn outline">CREATOR PARTNERS</Link>

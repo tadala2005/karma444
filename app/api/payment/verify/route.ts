@@ -1,3 +1,4 @@
+import {dispatchMail} from "@/lib/mail-after";
 import {mayReadOrder} from "@/lib/order-access";
 import {prisma} from "@/lib/db";
 import { sameOrigin } from "@/lib/origin";
@@ -13,6 +14,7 @@ export async function POST(req:NextRequest){
     const existing=await prisma.order.findUnique({where:{reference},select:{reference:true,userId:true,cartId:true}});
     if(!existing||!await mayReadOrder(existing))return NextResponse.json({error:"Order access required"},{status:403});
     const order=await reconcileOrder(reference);
+    if(order.status==="PAID")dispatchMail(`receipt-${order.id}`);
     return NextResponse.json({status:order.status,reference:order.reference});
   }catch { return NextResponse.json({error:'Verification not available yet. Check back shortly.'},{status:503}); }
 }

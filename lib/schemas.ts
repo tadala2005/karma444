@@ -1,4 +1,6 @@
 import { z } from "zod";
+import {artistProfileSchema} from "./artist-profile-schema";
+import {EVENT_MODES,externalEventUrl} from "./event-listing";
 import { uniqueVariants } from "./variants";
 
 export const email = z.string()
@@ -54,6 +56,9 @@ export const customerSchema = z.object({
 
 export const checkoutSchema = z.object({
   attemptId: z.string().uuid(),
+  discountCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{1,32}$/).optional(),
+  quotedDiscount: z.number().int().min(0).max(2147483647).optional(),
+  shippingFee: z.number().int().min(0).max(50_000_000).nullable().optional(),
   customer: customerSchema,
 
   items: z.array(
@@ -171,6 +176,7 @@ export const artistSchema = z.object({
     .or(z.literal("")),
   spotify: z.string().url().refine(v=>v.startsWith("https://")).optional()
     .or(z.literal("")),
+  profile: artistProfileSchema,
   featured: z.boolean().default(false)
 });
 
@@ -195,13 +201,18 @@ export const eventSchema = z.object({
   date: z.string().datetime(),
   price: z.number().int().min(0).max(50000000),
   capacity: z.number().int().min(1).max(100000),
+  ticketingMode:z.enum(EVENT_MODES).default("EDITORIAL"),
+  organiser:z.string().trim().max(160).optional(),
+  externalTicketUrl:z.string().trim().max(500).optional(),
   featured: z.boolean().default(false)
-});
+}).superRefine((event,ctx)=>{if(event.ticketingMode==="EXTERNAL"&&!externalEventUrl(event.externalTicketUrl))ctx.addIssue({code:z.ZodIssueCode.custom,path:["externalTicketUrl"],message:"Enter a verified HTTPS organiser ticket link."});}).transform(event=>({...event,externalTicketUrl:event.ticketingMode==="EXTERNAL"?externalEventUrl(event.externalTicketUrl):null}));
 
 export const productVariantSchema = z.object({
   size: z.string().trim().min(1).max(36),
   color: z.string().trim().min(1).max(50),
-  stock: z.number().int().min(0).max(100000)
+  stock: z.number().int().min(0).max(100000),
+  image: imageUrl.or(z.literal("")).optional().transform(v=>v||null),
+  swatch: z.string().regex(/^#[0-9a-fA-F]{6}$|^$/).optional().transform(v=>v||null)
 });
 
 export const productSchema = z.object({
@@ -210,6 +221,9 @@ export const productSchema = z.object({
   description: z.string().trim().min(15),
   image: imageUrl,
   gallery: z.array(imageUrl).max(10).default([]),
+  sizeGuide: z.string().trim().max(1500).default(""),
+  material: z.string().trim().max(500).default(""),
+  care: z.string().trim().max(500).default(""),
   category: z.string().trim().min(2),
   price: z.number().int().min(1).max(50000000),
   stock: z.number().int().min(0).max(100000),

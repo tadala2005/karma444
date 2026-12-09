@@ -19,6 +19,9 @@ import { MediaUpload } from "./media-upload";
 import { IMAGE_SLOTS } from "@/lib/media-slots";
 import type { ImageSlot } from "@/lib/media-slots";
 import type { VariantInput } from "@/lib/variants";
+import { normalizedVariantKey } from "@/lib/variants";
+import {emptyProfile,readArtistProfile,type ArtistProfile} from "@/lib/artist-profile";
+import {ArtistProfileEditor} from "./artist-profile-editor";
 
 type Field = {
   name: string;
@@ -30,7 +33,9 @@ type Field = {
     | "date"
     | "url"
     | "checkbox"
-    | "image";
+    | "image"
+    | "select";
+  options?:{value:string;label:string}[];
   required?: boolean;
 };
 
@@ -67,6 +72,9 @@ const definitions: Record<string, Field[]> = {
       type: "number",
       required: true
     },
+    {name:"sizeGuide",label:"Size and fit guide (measurements)",type:"textarea"},
+    {name:"material",label:"Material / fabric",type:"textarea"},
+    {name:"care",label:"Care instructions",type:"textarea"},
     {
       name: "featured",
       label: "Feature on homepage",
@@ -134,6 +142,9 @@ const definitions: Record<string, Field[]> = {
       type: "image",
       required: true
     },
+    {name:"ticketingMode",label:"Event listing type",type:"select",options:[{value:"EDITORIAL",label:"Editorial listing only"},{value:"EXTERNAL",label:"Official external ticket link"},{value:"KARMA",label:"Authorised Karma tickets / RSVP"}]},
+    {name:"organiser",label:"Organiser / promoter"},
+    {name:"externalTicketUrl",label:"Verified official ticket URL",type:"url"},
     { name: "venue", label: "Venue", required: true },
     { name: "city", label: "City", required: true },
     {
@@ -178,21 +189,27 @@ type RecordItem = {
 type Props = {
   data: Record<string, RecordItem[]>;
   appearance: Record<ImageSlot, string>;
+  allowedTabs?: string[];
 };
 
 export function AdminPanel({
   data,
-  appearance: initialAppearance
+  appearance: initialAppearance, allowedTabs=["products","artists","articles","events","appearance"]
 }: Props) {
   const router = useRouter();
 
-  const [tab, setTab] = useState("products");
+  const [tab, setTab] = useState(allowedTabs[0]??"products");
   const [fields, setFields] = useState<
     Record<string, string | boolean>
   >({ featured: false });
 
   const [gallery, setGallery] = useState<string[]>([]);
-  const [variants, setVariants] = useState<VariantInput[]>([]);
+  const [variants, setVariants] = useState<(VariantInput & {rowId:string})[]>([]);
+  const [profile,setProfile]=useState<ArtistProfile>(emptyProfile);
+  const [matrixSizes,setMatrixSizes]=useState("");
+  const [matrixColors,setMatrixColors]=useState("");
+  function addMatrix(){const sizes=matrixSizes.split(",").map(x=>x.trim()).filter(Boolean), colors=matrixColors.split(",").map(x=>x.trim()).filter(Boolean);if(!sizes.length||!colors.length){setError("Enter at least one size and one colour.");return;}if(sizes.some(x=>x.length>36)||colors.some(x=>x.length>50)||sizes.length*colors.length>100){setError("Too many combinations or option names are too long.");return;}const next=[...variants];const keys=new Set(next.map(v=>normalizedVariantKey(v.size,v.color)));for(const size of sizes)for(const color of colors){const key=normalizedVariantKey(size,color);if(!keys.has(key)){next.push({rowId:crypto.randomUUID(),size,color,stock:0});keys.add(key);}}if(next.length>100){setError("Maximum 100 combinations per product.");return;}setVariants(next);setError("");}
+  function variantMedia(rowId:string,key:"image"|"swatch",value:string){setVariants(current=>current.map(v=>v.rowId===rowId?{...v,[key]:value}:v));}
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -217,6 +234,8 @@ export function AdminPanel({
     setFields({ featured: false });
     setGallery([]);
     setVariants([]);
+    setProfile(emptyProfile);
+    setMatrixSizes("");setMatrixColors("");
     setEditing(null);
     setError("");
     setMessage("");
@@ -291,9 +310,12 @@ export function AdminPanel({
 
       if (tab === "products") {
         payload.gallery = gallery;
-        payload.variants = variants;
+        payload.variants = variants.map(({rowId,...variant})=>variant);
+        if(variants.length)payload.stock=variants.reduce((sum,v)=>sum+v.stock,0);
       }
 
+      if(tab==="artists")payload.profile=profile;
+      if(tab==="events")payload.ticketingMode=fields.ticketingMode||"EDITORIAL";
       if (tab === "events" && fields.date) {
         payload.date = new Date(
           String(fields.date)
@@ -329,6 +351,7 @@ export function AdminPanel({
       setFields({ featured: false });
       setVariants([]);
       setGallery([]);
+      setProfile(emptyProfile);setMatrixSizes("");setMatrixColors("");
       setEditing(null);
 
       router.refresh();
@@ -413,11 +436,13 @@ export function AdminPanel({
       (item.variants || []).map(variant => ({
         size: variant.size,
         color: variant.color,
-        stock: variant.stock
+        stock: variant.stock,
+        image: variant.image,swatch:variant.swatch,rowId:crypto.randomUUID()
       }))
     );
 
     setGallery(item.gallery || []);
+    setProfile(readArtistProfile(item.profile));setMatrixSizes("");setMatrixColors("");
 
     window.scrollTo({
       top: 0,
@@ -485,7 +510,7 @@ export function AdminPanel({
         role="tablist"
         aria-label="Content management"
       >
-        {Object.keys(definitions).map(key => (
+        {Object.keys(definitions).filter(key=>allowedTabs.includes(key)).map(key => (
           <button
             type="button"
             role="tab"
@@ -503,7 +528,7 @@ export function AdminPanel({
           </button>
         ))}
 
-        <button
+        {allowedTabs.includes("appearance")&&<button
           type="button"
           role="tab"
           aria-selected={tab === "appearance"}
@@ -514,7 +539,7 @@ export function AdminPanel({
         >
           <ImageIcon size={16} />
           APPEARANCE
-        </button>
+        </button>}
       </div>
 
       {tab === "appearance" ? (
@@ -604,7 +629,7 @@ export function AdminPanel({
               onSubmit={submit}
               className="admin-fields"
             >
-              {definitions[tab].map(field =>
+              {definitions[tab].filter(field=>!(tab==="products"&&field.name==="stock"&&variants.length>0)).map(field =>
                 field.type === "image" ? (
                   <div
                     className="admin-image-field"
@@ -648,6 +673,8 @@ export function AdminPanel({
                           )
                         }
                       />
+                    ) : field.type === "select" ? (
+                      <select value={String(fields[field.name]||"EDITORIAL")} onChange={event=>setField(field.name,event.target.value)}>{field.options?.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>
                     ) : field.type === "textarea" ? (
                       <textarea
                         rows={
@@ -700,6 +727,7 @@ export function AdminPanel({
                 )
               )}
 
+              {tab === "artists" && <ArtistProfileEditor key={editing||"new"} value={profile} onChange={setProfile}/>}
               {tab === "products" && (
                 <>
                   <div className="admin-addon">
@@ -717,9 +745,7 @@ export function AdminPanel({
                     </div>
 
                     <p>
-                      These photographs are for
-                      marketing. Customers choose
-                      their size and color separately.
+                      General campaign images. Add a dedicated photograph to each size/colour combination below so buyers can see their chosen item.
                     </p>
 
                     <div className="gallery-chips">
@@ -779,19 +805,17 @@ export function AdminPanel({
                     </div>
 
                     <p>
-                      Create each available
-                      size/color combination.
-                      For example: ONE SIZE,
-                      BLACK, 15 in stock.
+                      Use actual colour names and sizes (e.g. Small / Black, Large / Woodland Camo). Each combination has its own stock and photo. Do not use a general label such as "Plain colors" for several physical colours.
                     </p>
 
+                    <div className="variant-matrix"><h4>GENERATE COMBINATIONS</h4><label>SIZES (comma-separated)<input value={matrixSizes} onChange={e=>setMatrixSizes(e.target.value)} placeholder="Small, Large"/></label><label>COLOURS (comma-separated)<input value={matrixColors} onChange={e=>setMatrixColors(e.target.value)} placeholder="Black, Grey, Olive"/></label><button type="button" className="btn outline" onClick={addMatrix}>GENERATE SIZE × COLOUR</button><p>New combinations start at zero stock. Existing combinations are retained.</p></div>
                     {variants.map(
                       (variant, index) => (
                         <div
-                          key={index}
-                          className="variant-editor-row"
+                          key={variant.rowId}
+                          className="variant-editor-card"
                         >
-                          <label>
+                          <div className="variant-editor-row"><label>
                             SIZE
                             <input
                               required
@@ -853,7 +877,8 @@ export function AdminPanel({
                             }
                           >
                             <Trash2 size={17} />
-                          </button>
+                          </button></div>
+                          <div className="variant-media"><label>COLOUR SWATCH (optional hex)<input value={variant.swatch||""} placeholder="#111111" pattern="#[0-9A-Fa-f]{6}" onChange={e=>variantMedia(variant.rowId,"swatch",e.target.value)}/></label><MediaUpload compact value={variant.image||""} label="UPLOAD THIS VARIANT PHOTO" onUploaded={url=>variantMedia(variant.rowId,"image",url)}/>{variant.image&&<button type="button" onClick={()=>variantMedia(variant.rowId,"image","")}>Remove variant photo</button>}</div>
                         </div>
                       )
                     )}
@@ -865,6 +890,7 @@ export function AdminPanel({
                         setVariants(current => [
                           ...current,
                           {
+                            rowId:crypto.randomUUID(),
                             size: "ONE SIZE",
                             color: "",
                             stock: 0

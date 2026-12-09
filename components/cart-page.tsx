@@ -247,7 +247,7 @@ export function CartPage({
           {physical && (
             <div className="summary-row">
               <span>Delivery</span>
-              <span>Quoted separately</span>
+              <span>Calculated at checkout</span>
             </div>
           )}
 
@@ -291,8 +291,7 @@ export function CartPage({
             >
               A preferred courier or pickup
               option is selected at checkout.
-              Delivery fees are not included
-              in the online total.
+              Confirmed delivery fees are displayed at checkout. Unpriced routes require a separate quote.
             </p>
           )}
         </aside>

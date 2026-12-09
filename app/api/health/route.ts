@@ -17,10 +17,11 @@ export async function GET() {
           id: true, googleSub: true, emailVerifiedAt: true, totpSecret:true
         }
       }),
+      prisma.analyticsDaily.findFirst({select:{day:true}}),
       prisma.cart.findFirst({select:{id:true,revision:true}}),
       prisma.adminAudit.findFirst({select:{id:true}}),
       prisma.artist.findFirst({select:{id:true,ownerUserId:true}}),
-      prisma.event.findFirst({select:{id:true,creatorId:true,commissionBps:true}}),
+      prisma.event.findFirst({select:{id:true,creatorId:true,commissionBps:true,ticketingMode:true,externalTicketUrl:true,organiser:true}}),
       prisma.orderItem.findFirst({select:{id:true,creatorId:true,commissionAmountSnapshot:true}}),
       prisma.ticket.findFirst({select:{id:true}}),
       prisma.emailJob.findFirst({select:{id:true}}),
@@ -48,7 +49,7 @@ export async function GET() {
       prisma.order.findFirst({
         select: {
           id: true,
-          deliveryMethod: true, dispatchCourier:true, trackingReference:true, deliveryQuote:true, fulfilmentUpdatedAt:true, referralArtistId:true,
+          deliveryMethod: true, dispatchCourier:true, trackingReference:true, deliveryQuote:true, shippingFee:true, fulfilmentUpdatedAt:true, referralArtistId:true,
           deliveryTermsAccepted: true, requestHash:true, reservationExpiresAt:true, cartId:true, cartRevision:true, lastPaymentCheckAt:true
         }
       })

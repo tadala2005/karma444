@@ -74,10 +74,11 @@ export async function GET(
       user &&
       (
         order.userId === user.id ||
-        user.role === "ADMIN"
+        (user.role === "ADMIN"&&user.adminPermissions.length===0)
       )
     );
 
+    const refund=await prisma.refundCase.findUnique({where:{orderId:order.id},select:{status:true}});
     const physical =
       order.items.some(
         item => item.kind === "PRODUCT"
@@ -101,7 +102,7 @@ export async function GET(
           items:
             order.items,
 
-          physical,
+          physical, shippingFee:order.shippingFee,discountAmount:order.discountAmount,refundStatus:refund?.status??null,
           fulfilment: physical ? {
             courier:order.dispatchCourier,
             trackingReference:order.trackingReference,
@@ -118,7 +119,7 @@ export async function GET(
 
           deliveryQuotedSeparately:
             physical &&
-            order.deliveryMethod !== "PICKUP",
+            order.deliveryMethod !== "PICKUP" && order.shippingFee===null,
 
           ...(authorized
             ? {

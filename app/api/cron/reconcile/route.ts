@@ -1,3 +1,4 @@
+import {queueRestockAlerts} from "@/lib/restock";
 import {enqueueMail,sendQueuedMail} from "@/lib/mail";
 import {
   NextResponse
@@ -62,7 +63,7 @@ export async function GET(req: Request) {
     let reconciled = 0;
     let unresolved = 0;
 
-    const mailRun=sendQueuedMail().catch(()=>({sent:0}));
+    
     await Promise.all(orders.map(async order => {
       try {
         const claimed=await prisma.order.updateMany({where:{reference:order.reference,status:{in:["PENDING","FAILED"]},OR:[{lastPaymentCheckAt:null},{lastPaymentCheckAt:{lt:new Date(Date.now()-9*60*1000)}}]},data:{lastPaymentCheckAt:new Date()}});
@@ -86,9 +87,10 @@ export async function GET(req: Request) {
 
     const review=await prisma.order.findMany({where:{status:{in:["FAILED","PAID_REVIEW"]},createdAt:{gt:new Date(Date.now()-7*86400000)}},select:{id:true,reference:true,status:true,email:true},take:20,orderBy:{createdAt:"desc"}});
     for(const o of review){if(o.status==="FAILED")await enqueueMail(prisma,`failed-${o.id}`,o.email,"Karma payment update",`Order ${o.reference}: payment was not confirmed. Contact Karma before retrying if money was deducted.`);else if(process.env.ADMIN_ALERT_EMAIL)await enqueueMail(prisma,`review-${o.id}`,process.env.ADMIN_ALERT_EMAIL,"Karma payment requires review",`Review order ${o.reference} in the admin dashboard.`);}
-    const mail=await mailRun;
+    const restockQueued=process.env.RESEND_API_KEY&&process.env.EMAIL_FROM&&process.env.NEXT_PUBLIC_APP_URL?await queueRestockAlerts():0;
+    const mail=await sendQueuedMail(8).catch(()=>({sent:0}));
     return NextResponse.json({
-      ok: true, mailSent:mail.sent,
+      ok: true, mailSent:mail.sent,restockQueued,
       checked: orders.length,
       reconciled,
       unresolved

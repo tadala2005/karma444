@@ -1,3 +1,4 @@
+import {AccountActions} from "@/components/v14-actions";
 import Link from "next/link";
 
 import {
@@ -94,6 +95,7 @@ export default async function Page() {
       })
     ]);
 
+  const cases=await prisma.refundCase.findMany({where:{orderId:{in:orders.map(o=>o.id)}},select:{orderId:true,status:true}});
   const firstName =
     user.name.trim().split(/\s+/)[0];
 
@@ -116,7 +118,7 @@ export default async function Page() {
         <div>
           {user.role === "ADMIN" && (
             <Link
-              href="/admin"
+              href={user.adminPermissions.length?"/admin/operations":"/admin"}
               className="btn orange"
             >
               ADMIN STUDIO
@@ -127,6 +129,7 @@ export default async function Page() {
         </div>
       </div>
 
+      <AccountActions orders={orders.filter(o=>["PAID","PROCESSING","SHIPPED","DELIVERED"].includes(o.status)).map(o=>({id:o.id,reference:o.reference,status:o.status}))}/>
       <section className="account-panel">
         <h2>YOUR ORDERS</h2>
         <div className="inline-links"><Link href="/account/tickets" className="btn outline">MY TICKETS</Link><Link href="/account/creator" className="btn outline">CREATOR STUDIO</Link></div>
@@ -155,6 +158,7 @@ export default async function Page() {
 
                 <span>
                   {order.status.replace(/_/g, " ")}
+                  {cases.some(c=>c.orderId===order.id)&&<small>Return / refund: {cases.find(c=>c.orderId===order.id)?.status}</small>}
                 </span>
               </div>
             </Link>

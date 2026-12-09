@@ -23,10 +23,10 @@ function errorResponse(
 }
 
 export async function PATCH(request: Request) {
-  const denied = await guardAdminMutation(request);
+  const denied = await guardAdminMutation(request,"content");
   if (denied) return denied;
 
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("content");
 
   if (!admin) {
     return errorResponse(

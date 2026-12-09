@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import {deliveryFee,type DeliveryRate} from "@/lib/delivery-pricing";
+import {track} from "@/lib/analytics-events";
+import { Turnstile } from "./turnstile";
 
 import {
   ArrowRight,
@@ -50,19 +53,26 @@ const initialDetails: CheckoutDetails = {
 };
 
 export function CheckoutForm({
-  mode
+  mode, deliveryRates
 }: {
   mode: PaymentMode;
+  deliveryRates: DeliveryRate[];
 }) {
   const items = useCart(state => state.items);
   const cartReady = useCart(state => state.ready);
   const cartBusy = useCart(state => state.busy);
   const cartError = useCart(state => state.error);
 
+  const [promoCode,setPromoCode]=useState("");
+  const [promo,setPromo]=useState<{code:string;discount:number}|null>(null);
+  const [promoMessage,setPromoMessage]=useState("");
+  const [promoBusy,setPromoBusy]=useState(false);
   const [mounted, setMounted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [loggedIn, setLoggedIn] = useState(false);
+  const [turnstileToken,setTurnstileToken]=useState("");
+  const [challengeReset,setChallengeReset]=useState(0);
 
   const [form, setForm] =
     useState<CheckoutDetails>(initialDetails);
@@ -91,6 +101,10 @@ export function CheckoutForm({
     0
   );
 
+  const promoBagKey=JSON.stringify(items.map(i=>[i.kind,i.id,i.quantity,i.size,i.color,i.unitPrice]));
+  useEffect(()=>{setPromo(null);setPromoMessage("");},[promoBagKey]);
+  const shippingFee=deliveryFee(deliveryRates,form.deliveryMethod,form.city,hasMerchandise);
+
   function update<K extends keyof CheckoutDetails>(
     key: K,
     value: CheckoutDetails[K]
@@ -105,7 +119,8 @@ export function CheckoutForm({
 
     setForm(previous => ({
       ...previous,
-      [key]: value
+      [key]: value,
+      ...((key==="city"||key==="deliveryMethod")?{deliveryTermsAccepted:false}:{})
     }));
   }
 
@@ -234,6 +249,7 @@ export function CheckoutForm({
       };
 
       const payload = {
+        ...(promo?{discountCode:promo.code,quotedDiscount:promo.discount}:{}),
         customer,
         items: items.map(item => ({
           kind: item.kind,
@@ -244,7 +260,7 @@ export function CheckoutForm({
         }))
       };
 
-      const encoded = JSON.stringify(payload);
+      const encoded = JSON.stringify({...payload,shippingFee});
 
       // Store only the payload hash and attempt ID.
       // Never store customer details in session storage.
@@ -306,6 +322,7 @@ export function CheckoutForm({
 
         body: JSON.stringify({
           ...payload,
+          turnstileToken, shippingFee,
           attemptId: attempt.current.id
         })
       });
@@ -343,11 +360,13 @@ export function CheckoutForm({
         );
       }
 
+      track("payment_redirect");
       window.location.assign(
         destination.toString()
       );
 
     } catch (caught) {
+      track("payment_error");
       void useCart.getState().load();
 
       setError(
@@ -358,6 +377,8 @@ export function CheckoutForm({
 
       submitting.current = false;
       setBusy(false);
+      setTurnstileToken("");
+      setChallengeReset(x=>x+1);
     }
   }
 
@@ -587,7 +608,7 @@ export function CheckoutForm({
                   </label>
                 )}
 
-                {form.deliveryMethod !== "PICKUP" && (
+                {form.deliveryMethod !== "PICKUP" && form.deliveryMethod !== "NONE" && (
                   <label className="span-two">
                     DELIVERY ADDRESS / LOCATION
 
@@ -608,8 +629,8 @@ export function CheckoutForm({
                   </label>
                 )}
 
-                <label className="span-two">
-                  DELIVERY INSTRUCTIONS (OPTIONAL)
+                <details className="span-two"><summary>ADD DELIVERY INSTRUCTIONS (OPTIONAL)</summary><label>
+                  DELIVERY INSTRUCTIONS
 
                   <textarea
                     rows={3}
@@ -623,7 +644,7 @@ export function CheckoutForm({
                       )
                     }
                   />
-                </label>
+                </label></details>
 
               </div>
 
@@ -637,7 +658,7 @@ export function CheckoutForm({
                 <div>
                   <b>DELIVERY INFORMATION</b>
 
-                  <p>{DELIVERY_DISCLOSURE}</p>
+                  <p>{shippingFee===null?DELIVERY_DISCLOSURE:shippingFee===0?"No delivery fee is included for this selection.":`Delivery fee ${money(shippingFee)} is included in your online total. Dispatch details will be confirmed by Karma.`}</p>
                 </div>
               </div>
 
@@ -670,10 +691,7 @@ export function CheckoutForm({
                   }}
                 />
 
-                I understand that delivery is not
-                included in the online total.
-                Any delivery fee must be agreed
-                separately before dispatch.
+                {shippingFee===null?"I understand that delivery is not included in the online total. Any delivery fee must be agreed separately before dispatch.":`I agree to the displayed delivery fee of ${money(shippingFee)} and the delivery terms.`} <Link href="/policies" target="_blank">Delivery terms</Link>
               </label>
 
             </section>
@@ -744,6 +762,7 @@ export function CheckoutForm({
             </p>
           )}
 
+          {paymentReady && <Turnstile action="checkout" onToken={setTurnstileToken} reset={challengeReset}/>}
           <button
             className="btn orange fill"
             type="submit"
@@ -751,6 +770,7 @@ export function CheckoutForm({
               busy ||
               cartBusy ||
               !paymentReady ||
+              Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken) ||
               items.length === 0
             }
           >
@@ -818,18 +838,17 @@ export function CheckoutForm({
           {hasMerchandise && (
             <div className="summary-row">
               <span>Delivery</span>
-              <b>Quoted separately</b>
+              <b>{shippingFee===null?"Quoted separately":shippingFee===0?"Free":money(shippingFee)}</b>
             </div>
           )}
 
+          {hasMerchandise&&<div className="v14-form"><label>Promotion code<input value={promoCode} maxLength={32} onChange={e=>{setPromoCode(e.target.value);setPromo(null)}}/></label><button type="button" className="btn outline" disabled={promoBusy||busy||!promoCode.trim()} onClick={async()=>{setPromoBusy(true);setPromo(null);try{const r=await fetch('/api/v14',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'quote',code:promoCode})});const j=await r.json();if(!r.ok)throw Error(j.error);setPromo({code:j.code,discount:j.discount});setPromoMessage('Promotion applied.')}catch(e){setPromoMessage(e instanceof Error?e.message:'Unable to apply code')}finally{setPromoBusy(false)}}}>APPLY CODE</button><p role="status">{promoMessage}</p>{promo&&<div className="summary-row"><span>Discount</span><b>−{money(promo.discount)}</b></div>}</div>}
           <div className="summary-total">
             <span>
-              {hasMerchandise
-                ? "ITEMS TOTAL"
-                : "TOTAL"}
+              {hasMerchandise && shippingFee===null?"ITEMS TOTAL":"TOTAL PAYABLE"}
             </span>
 
-            <b>{money(subtotal)}</b>
+            <b>{money(subtotal+(shippingFee??0)-(promo?.discount??0))}</b>
           </div>
 
           {hasMerchandise && (
@@ -840,8 +859,7 @@ export function CheckoutForm({
                 lineHeight: 1.7
               }}
             >
-              The PayChangu amount excludes
-              any separately agreed delivery fee.
+              {shippingFee===null?"The PayChangu amount excludes any separately agreed delivery fee.":"The PayChangu amount includes the displayed delivery fee."}
             </p>
           )}
 

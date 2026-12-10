@@ -1,16 +1,43 @@
 import Link from "next/link";
 import {ArrowUpRight} from "lucide-react";
-import {artists,articles,events,products} from "@/lib/catalog";
-import {ImageCard,EventCard,ProductCard,SectionTitle} from "@/components/ui";
+import {artists,articles} from "@/lib/catalog";
+import {getAppearance} from "@/lib/appearance";
+import {KarmaImage} from "@/components/karma-image";
+import {ImageCard,SectionTitle} from "@/components/ui";
+
 export const dynamic="force-dynamic";
 export const metadata={title:"Discover"};
+
 export default async function DiscoverPage(){
- const [people,stories,shows,merch]=await Promise.all([artists(),articles(),events(),products(1,24)]);
- const wave=people.filter(a=>/trap|hip[ -]?hop|rap|new[ -]?wave/i.test(a.genre));
- const upcoming=shows.filter(e=>new Date(e.date)>new Date()).slice(0,6);
- return <main className="main-container page-pad"><p className="eyebrow">KARMA CURATED / INDEPENDENT CULTURE FROM MALAWI</p><h1 className="page-title">DISCOVER<span className="accent-dot">.</span></h1><p>Music. Streetwear. Live experiences. Find the voices shaping Malawi's new wave.</p><nav className="inline-links" aria-label="Discover categories">{[["/artists","Artists"],["/culture","Culture"],["/events","Events"],["/shop","Shop"],["/studio","Studio"]].map(([href,label])=><Link key={href} href={href} className="btn outline">{label} <ArrowUpRight size={15}/></Link>)}</nav>
- <section className="section-block"><SectionTitle label="KARMA EDITORIAL" title="THE NEW WAVE." href="/artists"/>{wave.length===0?<p>New artist profiles are coming. Explore the artist directory.</p>:<div className="news-grid">{wave.slice(0,6).map(a=><ImageCard key={a.slug} href={`/artists/${a.slug}`} title={a.name} image={a.image} label={a.genre} sub={a.city}/>)}</div>}</section>
- <section className="section-block"><SectionTitle label="LATEST STORIES" title="THE CULTURE." href="/culture"/><div className="news-grid">{stories.slice(0,6).map(a=><ImageCard key={a.slug} href={`/culture/${a.slug}`} title={a.title} image={a.image} label={a.category}/>)}</div></section>
- <section className="section-block"><SectionTitle label="KARMA LIVE" title="COMING UP." href="/events"/>{upcoming.length?<div className="event-grid">{upcoming.map(e=><EventCard key={e.slug} event={e}/>)}</div>:<p>Check back for confirmed upcoming events.</p>}</section>
- <section className="section-block"><SectionTitle label="KARMA MERCH" title="THE DROP." href="/shop"/><div className="product-grid">{merch.filter(p=>p.stock>0).slice(0,4).map(p=><ProductCard key={p.slug} product={p}/>)}</div></section></main>;
+  const [people,stories,visuals]=await Promise.all([artists(),articles(),getAppearance()]);
+  return <main className="main-container page-pad discover-page">
+    <header className="discover-intro">
+      <p className="eyebrow">KARMA CURATED / THE NEW WAVE</p>
+      <h1 className="page-title">DISCOVER<span className="accent-dot">.</span></h1>
+      <p>Meet the voices, read the stories and create what comes next.</p>
+      <nav className="discover-index" aria-label="Discover sections">
+        {[["#discover-artists","Artists"],["#discover-stories","Stories"],["#discover-studio","Studio"]].map(([href,label])=><a key={href} href={href}>{label}<ArrowUpRight size={15} aria-hidden="true"/></a>)}
+      </nav>
+    </header>
+    <section className="discover-section" id="discover-artists">
+      <SectionTitle label="01 / THE ROSTER" title="THE NEW WAVE." href="/artists" action="ALL ARTISTS"/>
+      {people.length===0?<p className="discover-empty">New artist profiles are coming. <Link href="/artists">Explore artists</Link>.</p>:<div className="discover-card-grid" data-count={Math.min(people.length,6)}>{people.slice(0,6).map(a=><ImageCard key={a.slug} href={`/artists/${a.slug}`} title={a.name} image={a.image} label={a.genre} sub={a.city}/>)}</div>}
+    </section>
+    <section className="discover-section" id="discover-stories">
+      <SectionTitle label="02 / THE EDIT" title="THE STORIES." href="/culture" action="ALL STORIES"/>
+      {stories.length===0?<p className="discover-empty">New stories are coming. <Link href="/culture">Explore the edit</Link>.</p>:<div className="discover-card-grid" data-count={Math.min(stories.length,6)}>{stories.slice(0,6).map(a=><ImageCard key={a.slug} href={`/culture/${a.slug}`} title={a.title} image={a.image} label={a.category}/>)}</div>}
+    </section>
+    <section className="discover-section" id="discover-studio">
+      <SectionTitle label="03 / CREATIVE STUDIO" title="MAKE IT MATTER."/>
+      <div className="discover-studio-card">
+        <KarmaImage src={visuals.studioHero} alt="Karma Curated creative studio"/>
+        <div className="discover-studio-copy">
+          <p className="eyebrow light">KARMA CURATED STUDIO</p>
+          <h3>IDEAS THAT MOVE CULTURE.</h3>
+          <p>Artist campaigns, creative direction and brand collaborations.</p>
+          <Link href="/studio" className="btn orange">EXPLORE STUDIO <ArrowUpRight size={17}/></Link>
+        </div>
+      </div>
+    </section>
+  </main>;
 }

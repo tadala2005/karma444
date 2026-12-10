@@ -100,7 +100,7 @@ export default async function Page() {
     user.name.trim().split(/\s+/)[0];
 
   return (
-    <main className="main-container page-pad">
+    <main className="main-container page-pad customer-account">
       <p className="eyebrow">
         MY KARMA / ACCOUNT
       </p>

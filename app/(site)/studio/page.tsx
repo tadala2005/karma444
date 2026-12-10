@@ -78,7 +78,10 @@ export default async function Page() {
             For artists, brands and people
             with something to say.
           </p>
-          <div className="inline-links"><Link href="/account/creator" className="btn orange">CREATOR STUDIO</Link></div>
+          <div className="inline-links studio-hero-actions">
+            <Link href="/account/creator" className="btn orange">CREATOR STUDIO</Link>
+            <Link href="#work-with-karma" className="btn outline studio-brief-link">WORK WITH KARMA <ArrowUpRight size={17}/></Link>
+          </div>
         </div>
       </section>
 
@@ -146,7 +149,7 @@ export default async function Page() {
             </p>
           </div>
 
-          <div className="studio-form-card">
+          <div className="studio-form-card" id="work-with-karma" tabIndex={-1}>
             <p className="eyebrow">
               WORK WITH US
             </p>

@@ -1,314 +1,74 @@
-
-import {KarmaImage} from "@/components/karma-image";
-
+import type {Metadata} from "next";
 import Link from "next/link";
-
-import {
-  ArrowUpRight,
-  ArrowRight
-} from "lucide-react";
-
-import {
-  artists,
-  articles,
-  events,
-  products
-} from "@/lib/catalog";
-
-import {
-  getAppearance
-} from "@/lib/appearance";
-
-import {
-  SectionTitle,
-  ImageCard,
-  ProductCard,
-  EventCard
-} from "@/components/ui";
+import {ArrowUpRight, Compass, ShoppingBag, Ticket} from "lucide-react";
+import {KarmaImage} from "@/components/karma-image";
+import {ProductCard} from "@/components/ui";
+import {products} from "@/lib/catalog";
+import {getAppearance} from "@/lib/appearance";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: {absolute: "Karma Curated | Streetwear, Events & Culture in Malawi"},
+  description: "Shop independent Malawian streetwear, explore events and tickets, and discover emerging artists, stories and creative services with Karma Curated.",
+  ...(process.env.NEXT_PUBLIC_APP_URL ? {alternates: {canonical: "/"}} : {}),
+  openGraph: {
+    title: "Karma Curated | Streetwear, Events & Culture in Malawi",
+    description: "Shop streetwear. Find events. Discover Malawi's independent culture.",
+    type: "website",
+    ...(process.env.NEXT_PUBLIC_APP_URL ? {url: "/"} : {})
+  }
+};
+
+const destinations = [
+  {href: "/shop", title: "Shop", description: "Streetwear and exclusive merchandise.", Icon: ShoppingBag},
+  {href: "/events", title: "Events", description: "Find upcoming events and tickets.", Icon: Ticket},
+  {href: "/discover", title: "Discover", description: "Artists, stories and creative studio.", Icon: Compass}
+];
 
 export default async function Home() {
-  const [
-    artistData,
-    news,
-    allEvents,
-    merchandise,
-    visuals
-  ] = await Promise.all([
-    artists(),
-    articles(),
-    events(),
-    products(1,12),
-    getAppearance()
-  ]);
-
-  const eventData=allEvents.filter(e=>new Date(e.date)>new Date());
+  const [merchandise, visuals] = await Promise.all([products(1,4,{inStock:true}), getAppearance()]);
   return (
-    <main>
-      <section className="hero">
-        <div className="hero-side">
-          <p className="eyebrow light">
-            THE INDEPENDENT CULTURE PLATFORM
-          </p>
-
-          <div className="hero-heading">
-            WHAT
-            <br />
-            YOU
-            <br />
-            <em>
-              DESERVE
-              <span>.</span>
-            </em>
-          </div>
-
-          <div className="hero-side-bottom">
-            <span>
-              DISCOVER THE NEXT.
-              <br />
-              WEAR THE CULTURE.
-            </span>
-
-            <Link
-              className="hero-cta"
-              href="/culture"
-            >
-              EXPLORE THE CULTURE
-              <ArrowUpRight size={22} />
-            </Link>
-          </div>
+    <main className="home-page home-hub">
+      <section className="home-hub-hero" aria-labelledby="home-heading">
+        <div className="home-hub-photo">
+          <KarmaImage priority src={visuals.homeHero} alt="" sizes="(max-width: 800px) 100vw, 50vw" />
         </div>
-
-        <div className="hero-photo">
-          <KarmaImage
-            priority src={visuals.homeHero}
-            alt="Karma Curated editorial cover"
-          />
-
-          <div className="hero-photo-top">
-            <span>ISSUE 001 / MALAWI</span>
-            <span>EST. FOR THE CULTURE</span>
-          </div>
-
-          <div className="hero-caption">
-            <span className="eyebrow light">
-              THE SOUND OF THE MOMENT
-            </span>
-
-            <h2>
-              THE CULTURE
-              <br />
-              IS OURS.
-            </h2>
-
-            <Link href="/artists">
-              MEET THE ARTISTS
-              <ArrowUpRight size={19} />
-            </Link>
-          </div>
+        <div className="home-hub-intro">
+          <p className="eyebrow light">INDEPENDENT CULTURE FROM MALAWI</p>
+          <h1 id="home-heading">STREETWEAR.<br/>EVENTS.<br/>CULTURE<span>.</span></h1>
+          <p className="home-hub-description">Shop the pieces. Find the events. Discover the people shaping Malawi’s culture.</p>
+          <p className="home-hub-signature">WHAT YOU DESERVE.</p>
         </div>
       </section>
-
-      <div className="marquee" aria-hidden="true">
-        <div>
-          KARMA CURATED IS CULTURE ✳
-          {" "}
-          WE CREATE THE MOMENT ✳
-          {" "}
-          GOOD THINGS COME AROUND ✳
-          {" "}
-          KARMA CURATED IS CULTURE ✳
-        </div>
-      </div>
-
-      {news.length > 0 && (
-        <section className="main-container section-block">
-          <SectionTitle
-            label="01 / THE EDIT"
-            title="NOW IN CULTURE."
-            href="/culture"
-            action="ALL STORIES"
-          />
-
-          <div className="news-grid">
-            {news.slice(0, 3).map(
-              (story, index) => (
-                <div
-                  key={story.slug}
-                  className={
-                    index === 0
-                      ? "news-feature"
-                      : ""
-                  }
-                >
-                  <ImageCard
-                    image={story.image}
-                    title={story.title}
-                    label={
-                      story.category.toUpperCase()
-                    }
-                    href={`/culture/${story.slug}`}
-                    sub="KARMA CURATED EDITORIAL"
-                  />
-                </div>
-              )
-            )}
-          </div>
-        </section>
-      )}
-
-      {artistData.length > 0 && (
-        <section className="dark-section">
-          <div className="main-container section-block">
-            <SectionTitle
-              label="02 / THE ROSTER"
-              title="THE NEXT UP."
-              href="/artists"
-              action="DISCOVER ARTISTS"
-            />
-
-            <div className="artist-grid">
-              {artistData.slice(0, 3).map(
-                (artist, index) => (
-                  <Link
-                    key={artist.slug}
-                    href={`/artists/${artist.slug}`}
-                    className="artist-card"
-                  >
-                    <KarmaImage
-                      src={artist.image}
-                      alt={artist.name}
-                    />
-
-                    <div className="artist-overlay">
-                      <span className="artist-number">
-                        0{index + 1}
-                        {" / "}
-                        {artist.city.toUpperCase()}
-                      </span>
-
-                      <div>
-                        <h3>{artist.name}</h3>
-                        <p>
-                          {artist.genre.toUpperCase()}
-                        </p>
-                      </div>
-
-                      <ArrowUpRight size={25} />
-                    </div>
-                  </Link>
-                )
-              )}
+      <div className="main-container home-hub-body">
+        <nav className="home-hub-destinations" aria-label="Explore Karma">
+          {destinations.map(({href,title,description,Icon}) => (
+            <Link key={href} href={href} className={`home-hub-destination${href === "/shop" ? " home-hub-primary" : ""}`}>
+              <Icon className="home-hub-icon" size={25} strokeWidth={1.8} aria-hidden="true"/>
+              <span className="home-hub-destination-copy"><strong>{title}</strong><span>{description}</span></span>
+              <ArrowUpRight className="home-hub-arrow" size={20} aria-hidden="true"/>
+            </Link>
+          ))}
+        </nav>
+        {merchandise.length > 0 && (
+          <section className="home-hub-collection" aria-labelledby="home-collection-heading">
+            <div className="home-hub-section-heading">
+              <div><p className="eyebrow">THE COLLECTION</p><h2 id="home-collection-heading">SHOP THE DROP<span>.</span></h2></div>
+              <Link href="/shop" className="text-link">SHOP ALL <ArrowUpRight size={17} aria-hidden="true"/></Link>
             </div>
+            <div className="product-grid home-hub-products" data-count={merchandise.length}>
+              {merchandise.map(product => <ProductCard key={product.id} product={product}/>)}
+            </div>
+          </section>
+        )}
+        <section className="home-hub-service" aria-label="Shopping support">
+          <div><strong>Need help with an order?</strong><p>Find your order or check delivery and return information.</p></div>
+          <div className="home-hub-service-links">
+            <Link href="/order/lookup">Track an order <ArrowUpRight size={16} aria-hidden="true"/></Link>
+            <Link href="/policies">Delivery & returns <ArrowUpRight size={16} aria-hidden="true"/></Link>
           </div>
         </section>
-      )}
-
-      {merchandise.length > 0 && (
-        <section className="main-container section-block">
-          <SectionTitle
-            label="03 / THE DROP"
-            title="WEAR YOUR KARMA."
-            href="/shop"
-            action="SHOP ALL"
-          />
-
-          <div className="product-grid">
-            {merchandise.slice(0, 3).map(
-              item => (
-                <ProductCard
-                  key={item.slug}
-                  product={item}
-                />
-              )
-            )}
-          </div>
-        </section>
-      )}
-
-      <section className="statement">
-        <div className="statement-image">
-          <KarmaImage
-            src={visuals.homeStatement}
-            alt="Karma Curated lifestyle campaign"
-          />
-        </div>
-
-        <div className="statement-copy">
-          <p className="eyebrow">
-            UNAPOLOGETICALLY US
-          </p>
-
-          <h2>
-            MORE THAN
-            <br />
-            A BRAND.
-            <br />
-            <em>A WAY OF LIFE.</em>
-          </h2>
-
-          <p>
-            A space for the artists,
-            designers, creators and
-            people making culture happen.
-          </p>
-
-          <Link
-            className="btn light"
-            href="/studio"
-          >
-            WORK WITH KARMA CURATED
-            <ArrowUpRight size={18} />
-          </Link>
-        </div>
-      </section>
-
-      {eventData.length > 0 && (
-        <section className="main-container section-block">
-          <SectionTitle
-            label="04 / ON THE CALENDAR"
-            title="SHOW UP. FEEL IT."
-            href="/events"
-            action="ALL EVENTS"
-          />
-
-          <div className="event-grid">
-            {eventData.slice(0, 2).map(
-              event => (
-                <EventCard
-                  key={event.slug}
-                  event={event}
-                />
-              )
-            )}
-          </div>
-        </section>
-      )}
-
-      <section className="newsletter-band">
-        <div className="main-container newsletter-inner">
-          <div>
-            <p className="eyebrow">
-              THE FUTURE'S A GROUP PROJECT.
-            </p>
-
-            <h2>
-              CREATORS, MEET
-              <br />
-              YOUR PLATFORM.
-            </h2>
-          </div>
-
-          <Link
-            href="/studio"
-            className="btn dark"
-          >
-            BUILD SOMETHING WITH US
-            <ArrowRight size={19} />
-          </Link>
-        </div>
-      </section>
+      </div>
     </main>
   );
 }

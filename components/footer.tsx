@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowUpRight, Instagram } from "lucide-react";
+import { Instagram } from "lucide-react";
 
 type SocialName =
   | "WhatsApp"
@@ -123,28 +123,6 @@ export function Footer() {
     <footer className="footer">
       <div className="footer-inner">
 
-        <div className="footer-top">
-          <div>
-            <p className="eyebrow light">
-              THE CULTURE DOESN'T WAIT
-            </p>
-
-            <h2>
-              GOOD THINGS
-              <br />
-              COME <i>AROUND.</i>
-            </h2>
-          </div>
-
-          <Link
-            className="round-link"
-            href="/studio"
-            aria-label="Work with Karma Curated"
-          >
-            <ArrowUpRight size={40} />
-          </Link>
-        </div>
-
         <div className="footer-info">
 
           <div>
@@ -173,16 +151,15 @@ export function Footer() {
           <div>
             <h4>EXPLORE</h4>
 
-            <Link href="/artists">Artists</Link>
-            <Link href="/culture">Culture</Link>
+            <Link href="/shop">Shop</Link>
             <Link href="/events">Events</Link>
-            <Link href="/shop">Merch</Link>
+            <Link href="/discover">Discover</Link>
           </div>
 
           <div>
             <h4>KARMA CURATED</h4>
 
-            <Link href="/studio">Work with us</Link>
+            <Link href="/studio#work-with-karma">Work with us</Link>
             <Link href="/account">My account</Link>
             <Link href="/cart">Your bag</Link>
             <Link href="/order/lookup">Find order</Link>

@@ -91,22 +91,22 @@ export default async function Page() {
         <h2>DELIVERY ORDERS</h2>
 
         <div className="admin-table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ORDER</th>
-                <th>CUSTOMER</th>
-                <th>DELIVERY</th>
-                <th>ITEMS</th>
-                <th>PAYMENT / ORDER</th>
-                <th>FULFILLMENT</th>
+          <table className="admin-responsive-table" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">ORDER</th>
+                <th role="columnheader" scope="col">CUSTOMER</th>
+                <th role="columnheader" scope="col">DELIVERY</th>
+                <th role="columnheader" scope="col">ITEMS</th>
+                <th role="columnheader" scope="col">PAYMENT / ORDER</th>
+                <th role="columnheader" scope="col">FULFILLMENT</th>
               </tr>
             </thead>
 
-            <tbody>
+            <tbody role="rowgroup">
               {orders.map(order => (
-                <tr key={order.id}>
-                  <td>
+                <tr role="row" key={order.id}>
+                  <td role="cell" data-label="Order">
                     <strong>{order.reference}</strong>
 
                     <br />
@@ -116,7 +116,7 @@ export default async function Page() {
                     </small>
                   </td>
 
-                  <td>
+                  <td role="cell" data-label="Customer">
                     <strong>{order.name}</strong>
 
                     <br />
@@ -128,7 +128,7 @@ export default async function Page() {
                     <small>{order.phone}</small>
                   </td>
 
-                  <td>
+                  <td role="cell" data-label="Delivery">
                     <strong>
                       {deliveryLabel(
                         order.deliveryMethod,
@@ -157,7 +157,7 @@ export default async function Page() {
                     )}
                   </td>
 
-                  <td>
+                  <td role="cell" data-label="Items">
                     {order.items.map(item => (
                       <small
                         key={item.id}
@@ -179,7 +179,7 @@ export default async function Page() {
                     ))}
                   </td>
 
-                  <td>
+                  <td role="cell" data-label="Payment / order">
                     <b>{money(order.total)}</b>
 
                     <br />
@@ -193,7 +193,7 @@ export default async function Page() {
                     </small>
                   </td>
 
-                  <td>
+                  <td role="cell" data-label="Fulfilment">
                     <AdminOrderAction
                       id={order.id}
                       status={order.status}

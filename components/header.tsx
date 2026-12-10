@@ -26,11 +26,9 @@ import {
 import { useCart } from "./cart-store";
 
 const links = [
-  ["/artists", "ARTISTS"],
-  ["/culture", "CULTURE"],
+  ["/discover", "DISCOVER"],
   ["/events", "EVENTS"],
-  ["/shop", "SHOP"],
-  ["/studio", "STUDIO"]
+  ["/shop", "SHOP"]
 ];
 
 const mobileLinks = [
@@ -38,7 +36,7 @@ const mobileLinks = [
   { href: "/discover", label: "Discover", icon: Compass, sections: ["/discover", "/artists", "/culture", "/studio"] },
   { href: "/events", label: "Events", icon: Ticket, sections: ["/events", "/rsvp"] },
   { href: "/shop", label: "Shop", icon: ShoppingBag, sections: ["/shop", "/cart", "/checkout", "/order"] },
-  { href: "/account", label: "Account", icon: UserRound, sections: ["/account", "/login", "/register", "/admin"] }
+  { href: "/account", label: "Account", icon: UserRound, sections: ["/account", "/login", "/register", "/admin", "/wishlist", "/recover"] }
 ];
 
 function matchesSection(path: string, section: string) {
@@ -121,7 +119,7 @@ export function Header() {
                 key={url}
                 href={url}
                 className={
-                  pathname.startsWith(url)
+                  mobileLinks.find(item => item.href === url)?.sections.some(section => matchesSection(pathname, section))
                     ? "active"
                     : ""
                 }
